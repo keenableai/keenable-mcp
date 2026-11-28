@@ -70,6 +70,9 @@ jobs:
             drift-diff.txt
             exit-code.txt
           if-no-files-found: ignore
+          # The issue's truncation note points here; keep it as long as an
+          # issue is likely to stay open.
+          retention-days: 90
 
   # Opens (or comments on) one issue per drift episode, never one per day.
   report:
@@ -107,11 +110,11 @@ jobs:
               # An indented code block, not a fence: the text comes from the
               # live server, and a line holding ``` would end a fence early
               # and let the rest render as Markdown (links, mentions).
-              head -c 50000 drift-diff.txt | sed 's/^/    /'
+              tail -c 50000 drift-diff.txt | sed 's/^/    /'
               echo
               if [ "$(wc -c < drift-diff.txt)" -gt 50000 ]; then
                 echo
-                echo "The list is cut at 50,000 bytes; the full list is in the run's \`drift\` artifact."
+                echo "Only the last 50,000 bytes are shown; the full list is in the run's \`drift\` artifact (kept 90 days)."
               fi
             else
             case "$code" in
