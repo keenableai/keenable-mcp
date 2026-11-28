@@ -48,9 +48,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      # Dependency-free script: no npm install needed. Exit 1 is drift (the
-      # output is the diff), 2 is a server that could not be read.
+      # Dependency-free script: no npm install needed. It writes the list of
+      # differences to DRIFT_FILE only after a completed comparison found some;
+      # exit 2 is a server that could not be read.
       - name: Diff src/tools.js against the live tools/list
+        env:
+          DRIFT_FILE: drift-diff.txt
         run: |
           set +e
           npm run -s check:discovery > drift.txt 2>&1
@@ -64,7 +67,7 @@ jobs:
         with:
           name: drift
           path: |
-            drift.txt
+            drift-diff.txt
             exit-code.txt
           if-no-files-found: ignore
 
@@ -93,24 +96,25 @@ jobs:
           gh label create discovery-drift --repo "$REPO" --color d93f0b \
             --description "src/tools.js differs from the live tools/list" 2>/dev/null || true
           code=$(cat exit-code.txt 2>/dev/null || echo none)
-          # Only a confirmed drift (exit 1) posts the check's output, which is
-          # then a schema diff. An unreadable server (exit 2) gets a generic
-          # line: its error text may hold server internals, and an issue
-          # outlives the Actions logs.
+          # Only a completed comparison's list of differences (drift-diff.txt)
+          # is posted. An unreadable server (exit 2) or any other failure gets
+          # a generic line: error text may hold server internals or a stack
+          # trace, and an issue outlives the Actions logs.
           {
+            if [ -s drift-diff.txt ]; then
+              echo "The daily discovery-drift check found that src/tools.js no longer matches the hosted server's tools/list. Sync src/tools.js in a PR. [Run]($RUN_URL)."
+              echo
+              echo '```'
+              head -c 50000 drift-diff.txt
+              echo '```'
+            else
             case "$code" in
-              1)
-                echo "The daily discovery-drift check found that src/tools.js no longer matches the hosted server's tools/list. Sync src/tools.js in a PR. [Run]($RUN_URL)."
-                echo
-                echo '```'
-                tail -c 50000 drift.txt
-                echo '```'
-                ;;
               2)
                 echo "The daily discovery-drift check could not read the hosted server's tools/list (after retries). If it persists, check the server. Details in [the run]($RUN_URL)." ;;
               *)
-                echo "The daily discovery-drift check failed before it could compare the tool lists. See [the run]($RUN_URL)." ;;
+                echo "The daily discovery-drift check failed without completing a comparison. See [the run]($RUN_URL)." ;;
             esac
+            fi
           } > body.md
           open=$(gh issue list --repo "$REPO" --label discovery-drift --state open --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
@@ -137,7 +141,10 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          for n in $(gh issue list --repo "$REPO" --label discovery-drift --state open --json number --jq '.[].number'); do
+          # Its own command, so a failed lookup fails the job (set -e) instead
+          # of looking like "no open issue".
+          open=$(gh issue list --repo "$REPO" --label discovery-drift --state open --json number --jq '.[].number')
+          for n in $open; do
             gh issue close "$n" --repo "$REPO" --reason completed \
               --comment "The daily check passes again: src/tools.js matches the live tools/list. [Run]($RUN_URL)."
           done
