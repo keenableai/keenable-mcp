@@ -104,9 +104,11 @@ jobs:
             if [ -s drift-diff.txt ]; then
               echo "The daily discovery-drift check found that src/tools.js no longer matches the hosted server's tools/list. Sync src/tools.js in a PR. [Run]($RUN_URL)."
               echo
-              echo '```'
-              head -c 50000 drift-diff.txt
-              echo '```'
+              # An indented code block, not a fence: the text comes from the
+              # live server, and a line holding ``` would end a fence early
+              # and let the rest render as Markdown (links, mentions).
+              head -c 50000 drift-diff.txt | sed 's/^/    /'
+              echo
               if [ "$(wc -c < drift-diff.txt)" -gt 50000 ]; then
                 echo
                 echo "The list is cut at 50,000 bytes; the full list is in the run's \`drift\` artifact."
