@@ -107,6 +107,10 @@ jobs:
               echo '```'
               head -c 50000 drift-diff.txt
               echo '```'
+              if [ "$(wc -c < drift-diff.txt)" -gt 50000 ]; then
+                echo
+                echo "The list is cut at 50,000 bytes; the full list is in the run's \`drift\` artifact."
+              fi
             else
             case "$code" in
               2)
