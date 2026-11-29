@@ -23,7 +23,11 @@ function serverMessage(text) {
   } catch {
     return undefined;
   }
-  const { message, code, fix, retryable } = body ?? {};
+  // A JSON-RPC error envelope ({"jsonrpc":"2.0","error":{"message",
+  // "data":{"code","fix","retryable"}}}) carries the same fields one level
+  // down; the hosted server answers a rejected API key that way.
+  const rpc = body?.error && typeof body.error === "object" ? body.error : undefined;
+  const { message, code, fix, retryable } = rpc ? { message: rpc.message, ...rpc.data } : (body ?? {});
   if (typeof message !== "string" || !message) return undefined;
   return [
     typeof code === "string" && code ? `${message} (${code})` : message,
