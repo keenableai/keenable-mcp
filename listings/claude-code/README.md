@@ -2,12 +2,15 @@
 
 Gives Claude Code live web search and page reading through Keenable, a web
 search engine built for AI agents. The plugin adds one remote MCP server with
-two tools:
+four tools:
 
 - `search_web_pages` finds current pages on any topic, narrowed by site and
   publish date.
 - `fetch_page_content` reads any URL as clean markdown, or returns only the
   part you ask for.
+- `find_tools` finds what the list leaves out: billing, and more search and
+  fetch options.
+- `call_tool` runs a tool that `find_tools` found.
 
 It is keyless: there is no sign-in and nothing to configure. Keyless calls run
 on the shared public tier (1,000 requests per hour per IP). To run on your own
@@ -21,10 +24,12 @@ as described in the [Claude Code guide](https://docs.keenable.ai/integrations/cl
 /plugin install keenable@keenable
 ```
 
-Run `/mcp` to check that the server is connected with both tools. A plugin
+Run `/mcp` to check that the server is connected with its four tools. A plugin
 server is listed as `plugin:keenable:keenable`, and its tools are named
-`mcp__plugin_keenable_keenable__search_web_pages` and
-`mcp__plugin_keenable_keenable__fetch_page_content`.
+`mcp__plugin_keenable_keenable__search_web_pages`,
+`mcp__plugin_keenable_keenable__fetch_page_content`,
+`mcp__plugin_keenable_keenable__find_tools` and
+`mcp__plugin_keenable_keenable__call_tool`.
 
 ## Links
 

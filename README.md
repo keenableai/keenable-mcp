@@ -22,8 +22,8 @@ config paths) that only accept a stdio `command` there is a thin npm wrapper
 |---|---|
 | `search_web_pages` | Live web search. Listed args: `query` (required), `objective`, `site`, `exclude_domains`, `published_after`, `max_results`. The other args below work through `call_tool` or when sent directly. All args: `query` (required), plus optional `mode` (`pro` or `realtime`; not offered on `/mcp-public`), `site`, `exclude_domains`, `published_after` / `published_before`, `acquired_after` / `acquired_before`, `query_time` (point-in-time upper bound, not a recency filter), `max_results` (1-50), `snippet_max_length` (180-10000), `session_id`, `objective` (two or three sentences on what the search is for, at most 1,000 characters), `output_format`, `disable_cards` (plain web pages instead of Keenable-written cards), `moderation` (`moderate` or `strict` to filter unsafe results; leave it out for none). |
 | `fetch_page_content` | Read web pages and return clean markdown. Listed args: `urls`, `prompt`, `max_age_hours` (plus the deprecated `url` and `live`); `max_chars`, `session_id` and `output_format` work through `call_tool` or when sent directly. All args: `urls` (1-20 URLs; 1-10 without an API key, where each URL counts as one request toward the keyless rate limit; with a key a call counts as one request however many URLs it has), optional `max_chars` (per page; when omitted, 20,000 characters in total, split evenly across the pages), `prompt` (applied to every page, returning only what you ask for; a page too long for a prompt fails with `prompt_input_too_long`, so fetch it again without `prompt`), `max_age_hours` (`-1` or 0-720: how old Keenable's indexed copy may be; `0` reads the page live; `-1` reads only the indexed copy, of any age, and a page with no indexed copy fails), `session_id`, `output_format`. `url` and `live` are deprecated but still accepted (`live: true` means `max_age_hours: 0`). One URL returns the page as before; several pages are separated by `---` in text and come back as `{"results": [...]}` with `output_format: "json"`, where a page that failed carries its error. The call is a tool error only when every page fails, or when a URL is invalid, private or listed twice (then nothing is fetched). Errors say whether a retry can help (`Retryable: yes` or `no`). |
-| `find_tools` | Describes the tools and args the list leaves out (`get_billing`, the Monitors tools, unlisted search and fetch args). Arg: `query` (required), what the agent is trying to do. Returns up to three matches with their args and an example call. |
-| `call_tool` | Runs a tool or arg that `find_tools` returned. Args: `name` (required), `arguments`. If every arg is one the listed tool already has, it returns an error that says to call the tool directly. |
+| `find_tools` | Describes the tools and args the list leaves out (`get_billing`, the Monitors tools, unlisted search and fetch args). Arg: `query` (optional), what the agent is trying to do. Returns up to three matches with their args and an example call; without `query`, every tool it can find. Each answer ends with a `session_id`. |
+| `call_tool` | Runs a tool that `find_tools` returned: `get_billing`, `create_monitor`, `list_monitors`, `get_monitor_results`, or search and fetch with an unlisted arg. Args: `name` (required); `arguments` (optional, a JSON object with the tool's own args); `session_id` (optional, top level next to `name`, not inside `arguments`: the `session_id` `find_tools` returned). If every arg is one the listed tool already has, it returns an error that says to call the tool directly. It refuses `delete_monitor` and any tool that changes an existing monitor. |
 
 The server lists these four tools so the tool list stays small in every agent's context (about 1,300 tokens). The server instructions tell the agent to call `find_tools` for billing, monitors and unlisted fields. A client that calls an unlisted tool or arg by name still gets an answer. See [Available tools](https://docs.keenable.ai/mcp-server#available-tools).
 
@@ -207,8 +207,10 @@ submitted and its status.
 With an API key (or a Keenable sign-in on a remote connection), an agent can
 use four [Monitors](https://docs.keenable.ai/products/monitors) tools:
 `create_monitor`, `list_monitors`, `get_monitor_results` and `delete_monitor`.
-The server doesn't list them: the agent finds them with `find_tools` and runs
-them with `call_tool`, or calls them by name.
+The server doesn't list them: the agent finds `create_monitor`, `list_monitors`
+and `get_monitor_results` with `find_tools` and runs them with `call_tool`, or
+calls them by name. `delete_monitor` never runs through `call_tool`, because a
+deletion can't be undone: the agent calls it by name, after asking the user.
 A monitor watches the web for you, in one of two kinds:
 
 - A **search monitor** is a standing query: every newly crawled page that is
@@ -253,8 +255,8 @@ transcript. Deliveries are signed under
 [how to verify them](https://docs.keenable.ai/products/monitors#verify-a-webhook).
 
 The wrapper forwards these tools like the others; its built-in copy of the
-tools (used when the hosted server can't be reached) holds only the two search
-tools.
+tools (used when the hosted server can't be reached) holds the four listed
+tools: `search_web_pages`, `fetch_page_content`, `find_tools` and `call_tool`.
 
 ## How the wrapper works
 
@@ -296,7 +298,7 @@ npm test
 
 `npm test` runs the unit tests and a stdio smoke test of the discovery build
 (`src/discovery.js`): `initialize` must advertise the server metadata and
-`tools/list` must return both tools. It also runs the bridge (`src/index.js`)
+`tools/list` must return the four listed tools. It also runs the bridge (`src/index.js`)
 against a local stand-in for the hosted server, so no test needs the network. CI runs it on Node 18, 20 and 22 and on
 the oldest MCP SDK the package accepts. The skill script's tests run with
 `python3 -I -m unittest discover -s test/skill -p "test_*.py"`, also in CI. They

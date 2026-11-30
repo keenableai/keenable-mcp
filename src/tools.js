@@ -103,18 +103,15 @@ export const TOOLS = [
   },
   {
     "name": "find_tools",
-    "description": "Find a Keenable tool that is not in this list. Pass what you are trying to do, in a few words.",
+    "description": "Find a Keenable tool that is not in this list, or more arguments for search_web_pages and fetch_page_content. Pass what you need in a few words, or leave query out to list every tool.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "query": {
           "type": "string",
-          "description": "What you are trying to do, in a few words. Example: how much credit is left."
+          "description": "Omit unless you look for one thing. Say it in a few words, such as how much credit is left. Without it, every tool is listed."
         }
       },
-      "required": [
-        "query"
-      ],
       "additionalProperties": false
     },
     "annotations": {
