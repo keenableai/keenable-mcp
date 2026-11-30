@@ -33,3 +33,20 @@ test("describeError keeps the server's code, fix and retry decision", () => {
   const retryable = new Error(JSON.stringify({ message: "Try again.", retryable: true }));
   assert.equal(describeError(retryable), "Try again. Retryable: yes");
 });
+
+test("describeError reads a JSON-RPC error envelope", () => {
+  const body = {
+    jsonrpc: "2.0",
+    error: {
+      code: -32001,
+      message: "Invalid API key. Check the API key, or remove it.",
+      data: { code: "invalid_api_key", fix: "Create a key at the console.", retryable: false },
+    },
+    id: null,
+  };
+  const err = new Error(`Streamable HTTP error: Error POSTing to endpoint: ${JSON.stringify(body)}`);
+  assert.equal(
+    describeError(err),
+    "Invalid API key. Check the API key, or remove it. (invalid_api_key) Fix: Create a key at the console. Retryable: no",
+  );
+});

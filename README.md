@@ -4,7 +4,8 @@ MCP server for live web search and clean-markdown page fetch over the
 [Keenable](https://keenable.ai) web index.
 
 - **Hosted endpoint:** `https://api.keenable.ai/mcp` (Streamable HTTP)
-- **Tools:** `search_web_pages`, `fetch_page_content`
+- **Tools:** `search_web_pages`, `fetch_page_content` and `get_billing`; with
+  an API key, also the four [Monitors tools](#monitor-tools)
 - **Keyless by default** (1,000 requests/hour). An optional API key lifts the cap.
 - **Rate limits:** 10 calls per second per organization with a key (by default;
   raise it from the console), and 10 per second plus 1,000 per hour per IP
@@ -248,8 +249,8 @@ transcript. Deliveries are signed under
 [how to verify them](https://docs.keenable.ai/products/monitors#verify-a-webhook).
 
 The wrapper forwards these tools like the others; its built-in copy of the
-tools (used when the hosted server can't be reached) holds only the two search
-tools.
+tools (used when the hosted server can't be reached) holds only the keyless
+tools: the two web tools and `get_billing`.
 
 ## How the wrapper works
 
@@ -291,7 +292,7 @@ npm test
 
 `npm test` runs the unit tests and a stdio smoke test of the discovery build
 (`src/discovery.js`): `initialize` must advertise the server metadata and
-`tools/list` must return both tools. It also runs the bridge (`src/index.js`)
+`tools/list` must return the three keyless tools. It also runs the bridge (`src/index.js`)
 against a local stand-in for the hosted server, so no test needs the network. CI runs it on Node 18, 20 and 22 and on
 the oldest MCP SDK the package accepts. The skill script's tests run with
 `python3 -I -m unittest discover -s test/skill -p "test_*.py"`, also in CI. They
