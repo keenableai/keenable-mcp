@@ -103,7 +103,7 @@ export const TOOLS = [
   },
   {
     "name": "find_tools",
-    "description": "Find a Keenable tool that is not in this list, or more arguments for search_web_pages and fetch_page_content. Pass what you need in a few words, or leave query out to list every tool.",
+    "description": "Find a Keenable tool that is not in this list, or more arguments for search_web_pages and fetch_page_content. Pass what you need in a few words, or leave query out to list every tool. Run what it returns with read_tool or write_tool, as it says.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -123,8 +123,8 @@ export const TOOLS = [
     }
   },
   {
-    "name": "call_tool",
-    "description": "Run a tool find_tools returned. Pass its name and the arguments it described.",
+    "name": "read_tool",
+    "description": "Run a read tool find_tools returned, such as billing or new monitor results. Changes nothing in the account. Pass its name and the arguments it described.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -148,8 +148,8 @@ export const TOOLS = [
       "additionalProperties": false
     },
     "annotations": {
-      "title": "Call tool",
-      "readOnlyHint": false,
+      "title": "Read tool",
+      "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": false,
       "openWorldHint": true
