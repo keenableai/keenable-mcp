@@ -2,7 +2,7 @@
 
 Gives Cursor's agent live web search and page reading through Keenable, a web
 search engine built for AI agents. The plugin adds one remote MCP server with
-four tools (five with an API key):
+four tools (five with an API key and Monitors access):
 
 - `search_web_pages` finds current pages on any topic, narrowed by site and
   publish date.

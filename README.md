@@ -213,8 +213,11 @@ The server doesn't list them: the agent finds `create_monitor`, `list_monitors`
 and `get_monitor_results` with `find_tools`, runs `list_monitors` and
 `get_monitor_results` with `read_tool` and `create_monitor` with `write_tool`,
 or calls them by name. `delete_monitor` never runs through `read_tool` or
-`write_tool`, because a deletion can't be undone: the agent calls it by name,
-after asking the user.
+`write_tool`, because a deletion can't be undone. An agent whose client lets it
+call a tool by name can call `delete_monitor`, after asking the user; a client
+that offers only the listed tools can't, so delete the monitor in the
+[console](https://app.keenable.ai/console) or with the
+[Monitors API](https://docs.keenable.ai/api-reference/monitors/delete).
 A monitor watches the web for you, in one of two kinds:
 
 - A **search monitor** is a standing query: every newly crawled page that is
@@ -317,15 +320,15 @@ The npm version lives only in `package.json`; the bridge reads it at runtime.
 `packages[].version`, so bump both. `npm run check:version` compares them and
 runs automatically before `npm publish`. The top-level `server.json` `version`
 is the registry entry's own version and is bumped whenever `server.json`
-changes. The live registry entry is 0.2.1; `server.json` is 0.2.2 (npm 0.1.2)
-and is published with the next npm release.
+changes. The live registry entry is 0.2.1; the version in `server.json` is
+published with the next npm release.
 
 To release a new npm version:
 
 1. Bump `version` in `package.json` and `packages[].version` in `server.json`,
    and merge to `main`.
-2. Create a GitHub Release tagged `v<version>` (for example `v0.1.2`) on that
-   commit.
+2. Create a GitHub Release tagged `v` plus the `version` in `package.json` on
+   that commit.
 3. `publish-npm.yml` checks that the tag matches `package.json`, runs the
    tests, and publishes to npm with Trusted Publishing (OIDC, no token). It
    ignores releases whose tag does not start with `v`.
