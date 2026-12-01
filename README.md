@@ -250,8 +250,8 @@ transcript. Deliveries are signed under
 [how to verify them](https://docs.keenable.ai/products/monitors#verify-a-webhook).
 
 The wrapper forwards these tools like the others; its built-in copy of the
-tools (used when the hosted server can't be reached) holds only the two search
-tools.
+tools (used when the hosted server can't be reached) holds only the three
+keyless tools: `search_web_pages`, `fetch_page_content` and `get_billing`.
 
 ## How the wrapper works
 

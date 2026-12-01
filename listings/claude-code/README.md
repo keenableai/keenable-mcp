@@ -25,8 +25,9 @@ as described in the [Claude Code guide](https://docs.keenable.ai/integrations/cl
 
 Run `/mcp` to check that the server is connected with all three tools. A plugin
 server is listed as `plugin:keenable:keenable`, and its tools are named
-`mcp__plugin_keenable_keenable__search_web_pages` and
-`mcp__plugin_keenable_keenable__fetch_page_content`.
+`mcp__plugin_keenable_keenable__search_web_pages`,
+`mcp__plugin_keenable_keenable__fetch_page_content` and
+`mcp__plugin_keenable_keenable__get_billing`.
 
 ## Links
 
