@@ -135,11 +135,6 @@ export const TOOLS = [
         "arguments": {
           "type": "object",
           "description": "Omit unless the tool takes arguments. Use the names find_tools showed."
-        },
-        "session_id": {
-          "type": "string",
-          "maxLength": 128,
-          "description": "Omit unless find_tools returned a session_id. Send that same value."
         }
       },
       "required": [
