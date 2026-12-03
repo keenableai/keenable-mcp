@@ -131,7 +131,7 @@ comes from the `keenable` server:
 | Tool | What it does | Access |
 |---|---|---|
 | `search_web_pages` | Live web search: ranked pages with title, URL, snippet and publish date | No key needed |
-| `fetch_page_content` | Reads 1-20 web pages and returns clean markdown, or only what a `prompt` asks for | No key needed (1-10 URLs per call without one) |
+| `fetch_page_content` | Reads 1-20 web pages and returns clean markdown, or only what a `prompt` asks for | No key needed (1-10 URLs per call without a key) |
 | `get_billing` | What each call costs and, with a key, your balance | No key needed |
 | [Monitor tools](#monitor-tools) | Standing searches that collect new pages about a topic | An API key or a Keenable sign-in, with Monitors on for your organization |
 
