@@ -37,12 +37,13 @@ MCP config (the same prompt as on
 [docs.keenable.ai/mcp-server](https://docs.keenable.ai/mcp-server#ask-your-agent-to-install-it)):
 
 ```text
-Add the Keenable MCP server to this coding agent with no API key. Follow https://docs.keenable.ai/mcp-server.md and use the keyless URL it gives for this client: https://api.keenable.ai/mcp-public for Codex or a client that fails on OAuth discovery, otherwise https://api.keenable.ai/mcp. Then tell me how to restart or reload this client so it loads the server, and the test to run after that: search the web for "Keenable MCP server tools" with the `search_web_pages` tool and show the 3 cited results. If the tool is already available in this session, run that test now. If the call fails, stop and show me the error.
+Add the Keenable MCP server to this coding agent with no API key. Follow https://docs.keenable.ai/mcp-server.md and use the keyless URL it gives for this client: https://api.keenable.ai/mcp-public for Codex, Devin Desktop or a client that fails on OAuth discovery, otherwise https://api.keenable.ai/mcp. Then tell me how to restart or reload this client so it loads the server, and the test to run after that: search the web for "Keenable MCP server tools" with the `search_web_pages` tool and show the 3 cited results. If the tool is already available in this session, run that test now. If the call fails, stop and show me the error.
 ```
 
 Most clients load MCP servers only when they start. If your agent can't call
-`search_web_pages` yet, restart or reload the client, or run `/mcp` in Claude
-Code, then ask for the test search in the new session.
+`search_web_pages` yet, restart the client, or reload it where the client offers
+that, then ask for the test search in the new session. In Claude Code, `/mcp`
+then shows whether Keenable is connected.
 
 ## Setup
 
