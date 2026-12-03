@@ -33,18 +33,16 @@ set up MCP in your coding agents. Docs: [docs.keenable.ai](https://docs.keenable
 ## Ask your agent to install it
 
 Paste this into Claude Code, Codex, Cursor or any agent that can edit its own
-MCP config:
+MCP config (the same prompt as on
+[docs.keenable.ai/mcp-server](https://docs.keenable.ai/mcp-server#ask-your-agent-to-install-it)):
 
 ```text
-Add the Keenable MCP server to your MCP configuration.
-- Name: keenable
-- URL: https://api.keenable.ai/mcp-public
-- Transport: Streamable HTTP
-- Authentication: none
-Follow the setup notes for your client at https://docs.keenable.ai/mcp-server.md
-Then check that the tools search_web_pages and fetch_page_content are listed,
-and run one test search for "Keenable MCP server".
+Add the Keenable MCP server to this coding agent with no API key. Follow https://docs.keenable.ai/mcp-server.md and use the keyless URL it gives for this client: https://api.keenable.ai/mcp-public for Codex or a client that fails on OAuth discovery, otherwise https://api.keenable.ai/mcp. Then tell me how to restart or reload this client so it loads the server, and the test to run after that: search the web for "Keenable MCP server tools" with the `search_web_pages` tool and show the 3 cited results. If the tool is already available in this session, run that test now. If the call fails, stop and show me the error.
 ```
+
+Most clients load MCP servers only when they start. If your agent can't call
+`search_web_pages` yet, restart or reload the client, or run `/mcp` in Claude
+Code, then ask for the test search in the new session.
 
 ## Setup
 
@@ -119,21 +117,23 @@ That is all you need for keyless use.
 
 ## Try it
 
-Once connected, ask your agent:
+Once connected, ask your agent. Naming the tool makes sure the answer comes
+from Keenable and not from a built-in search; check that the tool call it shows
+comes from the `keenable` server:
 
-- "What changed in the latest Node.js LTS release? Cite your sources."
-- "Find the current pricing page for Vercel Pro and summarize the plan."
-- "Read https://docs.keenable.ai/mcp-server and tell me which endpoint Codex should use."
-- "Find three recent articles on grid-scale battery storage, skipping pinterest.com and quora.com."
+- "Use search_web_pages to find what changed in the latest Node.js LTS release, and cite your sources."
+- "Use search_web_pages with site vercel.com to find the Vercel Pro plan pricing page, and summarize the plan."
+- "Use fetch_page_content to read https://docs.keenable.ai/mcp-server and tell me which URL Codex should use."
+- "Use search_web_pages to find three recent articles on grid-scale battery storage, excluding pinterest.com and quora.com."
 
 ## Tools
 
-| Tool | What it does | API key |
+| Tool | What it does | Access |
 |---|---|---|
-| `search_web_pages` | Live web search: ranked pages with title, URL, snippet and publish date | Not needed |
-| `fetch_page_content` | Reads 1-20 web pages and returns clean markdown, or only what a `prompt` asks for | Not needed (1-10 URLs per call without one) |
-| `get_billing` | What each call costs and, with a key, your balance | Not needed |
-| [Monitor tools](#monitor-tools) | Standing searches that collect new pages about a topic | Required |
+| `search_web_pages` | Live web search: ranked pages with title, URL, snippet and publish date | No key needed |
+| `fetch_page_content` | Reads 1-20 web pages and returns clean markdown, or only what a `prompt` asks for | No key needed (1-10 URLs per call without one) |
+| `get_billing` | What each call costs and, with a key, your balance | No key needed |
+| [Monitor tools](#monitor-tools) | Standing searches that collect new pages about a topic | An API key or a Keenable sign-in, with Monitors on for your organization |
 
 **When to use which:** search first to find sources, and the snippets often
 answer the question. Fetch only the few pages worth reading in full, or a URL
