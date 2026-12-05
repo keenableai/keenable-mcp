@@ -3,26 +3,37 @@ name: discovery-drift
 # src/tools.js is a static copy of the hosted server's tools/list, served by
 # src/discovery.js to catalog scanners that run without network. Nothing ties
 # it to the server, so it drifts silently when the server adds or changes a
-# parameter. This job diffs it against the live tools/list: on pull requests
-# so an edit can't introduce drift, and weekly so server-side changes surface.
-# GitHub emails a failed scheduled run only to the user who last edited the
-# cron line; watch the Actions tab or this workflow's badge for drift.
+# parameter. This job diffs it against the live tools/list.
+#
+# - Pull requests and pushes to main run it only when they touch the tool copy
+#   or this check. It used to run on every PR, so a server-side change failed
+#   every unrelated PR (a README edit) until someone synced tools.js; PRs were
+#   then merged red (#52, #55) and the check stopped meaning anything.
+# - Server-side drift is caught by the daily schedule instead. A failed
+#   scheduled run opens an issue labeled discovery-drift, or comments on the
+#   open one, so it is seen by the team rather than only emailed to whoever
+#   last edited the cron line; the next passing scheduled run closes it. Fix
+#   it with a PR that syncs src/tools.js.
 # Exit code 2 (server unreachable after retries) fails the job like drift does.
 
 on:
+  # package.json defines the check:discovery command the job runs.
   pull_request:
     branches: [main]
+    paths: [src/tools.js, scripts/check-discovery.mjs, package.json, .github/workflows/discovery-drift.yml]
   # Commits pushed straight to main get checked too, not just pull requests.
   push:
     branches: [main]
-    paths: [src/tools.js, scripts/check-discovery.mjs, .github/workflows/discovery-drift.yml]
+    paths: [src/tools.js, scripts/check-discovery.mjs, package.json, .github/workflows/discovery-drift.yml]
   schedule:
-    # Mondays 07:00 UTC.
-    - cron: '0 7 * * 1'
+    # Daily 07:00 UTC.
+    - cron: '0 7 * * *'
   workflow_dispatch:
 
+# Per event: a manual run or a push to main must not cancel a scheduled run
+# before it has reported.
 concurrency:
-  group: discovery-drift-${{ github.ref }}
+  group: discovery-drift-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -37,5 +48,112 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      # Dependency-free script: no npm install needed.
-      - run: npm run check:discovery
+      # Dependency-free script: no npm install needed. It writes the list of
+      # differences to DRIFT_FILE only after a completed comparison found some;
+      # exit 2 is a server that could not be read.
+      - name: Diff src/tools.js against the live tools/list
+        env:
+          DRIFT_FILE: drift-diff.txt
+        run: |
+          set +e
+          npm run -s check:discovery > drift.txt 2>&1
+          code=$?
+          cat drift.txt
+          echo "$code" > exit-code.txt
+          exit "$code"
+      - name: Keep the result for the issue
+        if: failure() && github.event_name == 'schedule'
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift
+          path: |
+            drift-diff.txt
+            exit-code.txt
+          if-no-files-found: ignore
+          # The issue's truncation note points here; keep it as long as an
+          # issue is likely to stay open.
+          retention-days: 90
+
+  # Opens (or comments on) one issue per drift episode, never one per day.
+  report:
+    needs: check
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      # Missing when the check failed before it ran (checkout, Node setup);
+      # the issue is still opened, without a diff.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: drift
+      - name: Open or update the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh label create discovery-drift --repo "$REPO" --color d93f0b \
+            --description "src/tools.js differs from the live tools/list" 2>/dev/null || true
+          code=$(cat exit-code.txt 2>/dev/null || echo none)
+          # Only a completed comparison's list of differences (drift-diff.txt)
+          # is posted. An unreadable server (exit 2) or any other failure gets
+          # a generic line: error text may hold server internals or a stack
+          # trace, and an issue outlives the Actions logs.
+          {
+            if [ -s drift-diff.txt ]; then
+              echo "The daily discovery-drift check found that src/tools.js no longer matches the hosted server's tools/list. Sync src/tools.js in a PR. [Run]($RUN_URL)."
+              echo
+              # An indented code block, not a fence: the text comes from the
+              # live server, and a line holding ``` would end a fence early
+              # and let the rest render as Markdown (links, mentions).
+              tail -c 50000 drift-diff.txt | sed 's/^/    /'
+              echo
+              if [ "$(wc -c < drift-diff.txt)" -gt 50000 ]; then
+                echo
+                echo "Only the last 50,000 bytes are shown; the full list is in the run's \`drift\` artifact (kept 90 days)."
+              fi
+            else
+            case "$code" in
+              2)
+                echo "The daily discovery-drift check could not read the hosted server's tools/list (after retries). If it persists, check the server. Details in [the run]($RUN_URL)." ;;
+              *)
+                echo "The daily discovery-drift check failed without completing a comparison. See [the run]($RUN_URL)." ;;
+            esac
+            fi
+          } > body.md
+          open=$(gh issue list --repo "$REPO" --label discovery-drift --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$REPO" --body-file body.md
+          else
+            gh issue create --repo "$REPO" --label discovery-drift \
+              --title "src/tools.js drifted from the live tools/list" --body-file body.md
+          fi
+
+  # Closes the episode's issue once the daily check passes again, so the next
+  # drift opens a fresh one.
+  resolve:
+    needs: check
+    if: success() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Close the open drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # Its own command, so a failed lookup fails the job (set -e) instead
+          # of looking like "no open issue".
+          open=$(gh issue list --repo "$REPO" --label discovery-drift --state open --json number --jq '.[].number')
+          for n in $open; do
+            gh issue close "$n" --repo "$REPO" --reason completed \
+              --comment "The daily check passes again: src/tools.js matches the live tools/list. [Run]($RUN_URL)."
+          done
