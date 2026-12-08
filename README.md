@@ -9,6 +9,7 @@ https://api.keenable.ai/mcp
 [![Install in Cursor](https://img.shields.io/badge/Cursor-Install_Keenable-000000?style=flat-square&logo=cursor)](https://cursor.com/en/install-mcp?name=keenable&config=eyJ1cmwiOiJodHRwczovL2FwaS5rZWVuYWJsZS5haS9tY3AifQ%3D%3D)
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_Keenable-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=keenable&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//api.keenable.ai/mcp%22%7D)
 [![MCP Badge](https://lobehub.com/badge/mcp/keenableai-keenable-mcp)](https://lobehub.com/mcp/keenableai-keenable-mcp)
+[![Emerging in Awesome AI Agents](https://img.shields.io/badge/Emerging_in-Awesome_AI_Agents-0969da)](https://github.com/NipunaRanasinghe/awesome-ai-agents/blob/main/EMERGING.md)
 
 One Streamable HTTP endpoint gives any MCP client two tools: `search_web_pages`
 finds current pages with URLs to cite, and `fetch_page_content` reads any page
