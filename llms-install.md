@@ -35,7 +35,9 @@ With an API key and `tools=monitors` added to the URL
 (`https://api.keenable.ai/mcp?keenable_title=cline&tools=monitors`), the server
 also lists the eight Live Monitors tools: `create_monitor`, `list_monitors`,
 `get_monitor`, `update_monitor`, `trigger_monitor`, `delete_monitor`,
-`restore_monitor` and `get_deliveries`. They take snake_case arguments. Without
+`restore_monitor` and `get_deliveries`, if Live Monitors is turned on for the
+key's organization (otherwise only the three tools above are listed). They take
+snake_case arguments. Without
 `schedule` a monitor delivers every 10 minutes; `"schedule": "live"` sends each
 result as soon as it is found. An organization can have 20 active monitors by
 default, and a delivery with results is paid (see the README's Monitor tools
@@ -62,7 +64,8 @@ the `X-API-Key` header and use the `/mcp` URL:
 
 After install, ask the agent to list tools for the `keenable` server; it should
 return `search_web_pages`, `fetch_page_content` and `get_billing` (plus the
-Monitors tools with a key and `tools=monitors`). A simple check is to run a
+Monitors tools with a key and `tools=monitors`, for an organization that has
+Live Monitors turned on). A simple check is to run a
 `search_web_pages` call with `query: "model context protocol"`.
 
 ## Get a key

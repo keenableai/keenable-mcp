@@ -154,7 +154,10 @@ test("keeps the query of KEENABLE_MCP_URL, such as tools=monitors, on every requ
   try {
     await bridge.initialize();
     assert.deepEqual((await bridge.request("tools/list")).result.tools, [REMOTE_TOOL]);
-    await call(bridge, { query: "hello" });
+    const { result } = await call(bridge, { query: "hello" });
+    assert.equal(result.isError, undefined);
+    assert.equal(result.content[0].text, '{"query":"hello"}');
+    assert.ok(remote.seen.some((r) => r.method === "tools/call"));
     assert.deepEqual(
       [...new Set(remote.seen.map((r) => r.url))],
       ["/mcp?keenable_title=npm&tools=monitors"],
