@@ -113,6 +113,34 @@ class RequestTest(unittest.TestCase):
             "acquired_before": "2025-01-01",
         })
 
+    def test_objective_flag_reaches_body(self):
+        sent, _ = self._run(["q", "--objective", "Goal behind q; what q leaves out."])
+        self.assertEqual(json.loads(sent[0].data), {
+            "query": "q", "mode": "pro", "objective": "Goal behind q; what q leaves out.",
+        })
+
+    def test_objective_is_trimmed_and_blank_is_dropped(self):
+        sent, _ = self._run(["q", "--objective", "  Goal.  "])
+        self.assertEqual(json.loads(sent[0].data)["objective"], "Goal.")
+        for blank in ("", "   \n"):
+            sent, _ = self._run(["q", "--objective", blank])
+            self.assertNotIn("objective", json.loads(sent[0].data))
+
+    def test_objective_limit_counts_code_points_and_rejects_before_the_request(self):
+        sent, _ = self._run(["q", "--objective", "\u00e9" * 1000])
+        self.assertEqual(len(json.loads(sent[0].data)["objective"]), 1000)
+        sent, _ = self._run(["q", "--objective", "\U0001F600" * 1000])
+        self.assertEqual(len(json.loads(sent[0].data)["objective"]), 1000)
+        sent = []
+        with mock.patch.object(search.urllib.request, "urlopen", lambda *a, **k: sent.append(a)):
+            with self.assertRaises(SystemExit) as cm:
+                search.main(["q", "--objective", "x" * 1001])
+        self.assertIn("1001 characters", str(cm.exception))
+        self.assertIn("limit is 1000", str(cm.exception))
+        self.assertEqual(sent, [])
+        sent, _ = self._run(["q", "--objective", "  " + "x" * 1000 + "  "])
+        self.assertEqual(len(json.loads(sent[0].data)["objective"]), 1000)
+
     def test_plain_query_body_has_no_filters(self):
         sent, _ = self._run(["q"])
         self.assertEqual(json.loads(sent[0].data), {"query": "q", "mode": "pro"})
