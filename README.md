@@ -135,7 +135,7 @@ comes from the `keenable` server:
 | `search_web_pages` | Live web search: ranked pages with title, URL, snippet and publish date | No key needed |
 | `fetch_page_content` | Reads 1-20 web pages and returns clean markdown, or only what a `prompt` asks for | No key needed (1-10 URLs per call without a key) |
 | `get_billing` | What each call costs and, with a key, your balance | No key needed |
-| [Monitor tools](#monitor-tools) | Standing searches that collect new pages about a topic | An API key or a Keenable sign-in, with Monitors on for your organization |
+| [Monitor tools](#monitor-tools) | Live Monitors: standing searches that deliver new pages about a topic | An API key or a Keenable sign-in, Monitors on for your organization, and `?tools=monitors` in the URL |
 
 **When to use which:** search first to find sources, and the snippets often
 answer the question. Fetch only the few pages worth reading in full, or a URL
@@ -262,57 +262,85 @@ submitted and its status.
 
 ## Monitor tools
 
-With an API key (or a Keenable sign-in on a remote connection), and with
-Monitors on for your organization, the server also lists four
-[Monitors](https://docs.keenable.ai/products/monitors) tools:
-`create_monitor`, `list_monitors`, `get_monitor_results` and `delete_monitor`.
-A monitor watches the web for you, in one of two kinds:
+The hosted server also has eight
+[Live Monitors](https://docs.keenable.ai/products/monitors) tools. They are
+opt-in: the server lists them only when the URL asks for them with the `tools`
+query parameter, the connection carries an API key (or a Keenable sign-in on a
+remote connection), and Monitors is on for your organization. Keyless
+connections, `/mcp-public` and the other URLs list only `search_web_pages`,
+`fetch_page_content` and `get_billing`.
 
-- A **search monitor** is a standing query: every newly crawled page that is
-  news about its topic is kept as a result of that monitor.
-- A **page monitor** (`"type": "page"` on the Monitors API) watches one public
-  page, such as a competitor's pricing page, and reports when it changes in a
-  way that matters (`page.watch_for`, `page.sensitivity`), with a summary of
-  the change and a word-level diff.
+```text
+https://api.keenable.ai/mcp?tools=monitors
+```
 
-A monitor runs on a schedule: once, at an interval of 10 minutes or more
-(a page monitor checks hourly unless told otherwise), or on a cron expression
-in a time zone that runs at most every 10 minutes. It can be paused and
-resumed; a resumed monitor carries on at its next scheduled time without a
-catch-up run. With an `output_schema` (a supported subset of JSON Schema), a
-run also returns structured output in that shape.
+`tools=monitors` adds all eight to the three base tools. A comma-separated list
+of tool names, such as `tools=get_deliveries,list_monitors` (or the same names
+repeated: `tools=get_deliveries&tools=list_monitors`), adds only those; names
+that are not Monitors tools are ignored. The tools appear only with an API key
+or sign-in for an organization that has Live Monitors turned on. Claude Code with a key:
 
-Monitors is free for now: requests and runs cost nothing. An organization can
-have up to 100 active monitors. `create_monitor` creates search monitors, and
-`get_monitor_results` returns their results. For everything else (creating a
-page monitor and reading its changes and version history, setting a schedule
-or an output schema, pausing, resuming, renaming or changing a monitor,
-starting a run or reading one), use the
-[Monitors API](https://docs.keenable.ai/api-reference/monitors/create), the
-SDKs or the CLI.
+```sh
+claude mcp add keenable --transport http "https://api.keenable.ai/mcp?tools=monitors" --scope user \
+  --header "X-API-Key: YOUR_KEY"
+```
 
-A remote MCP server cannot push messages to a chat, so news is pulled:
-`get_monitor_results` returns the results a reader has not been given yet,
-across all monitors or for one, each once, and the server remembers what was
-read, so a scheduled task that starts a new chat every hour still gets each
-result once. `peek: true` looks without marking results as read, and
-`includeSeen: true` with a `monitorId` pages through that monitor's results,
-read or not. Pass `reader` to give a second person or task a separate reading
-position. Keyless connections list only
-`search_web_pages`, `fetch_page_content` and `get_billing`.
+| Tool | What it does |
+|---|---|
+| `create_monitor` | Starts watching the web for news about a topic (`search.query`). The first delivery comes at once, also when it has no results. |
+| `list_monitors` | Lists your organization's monitors, newest first. `status` is `active`, `paused` or `deleted`; deleted ones are listed only when asked for. |
+| `get_monitor` | Reads one monitor by `id`. |
+| `update_monitor` | Changes a monitor. A field you don't send keeps its value; `status` pauses (`paused`) or resumes (`active`) it. |
+| `trigger_monitor` | Runs a monitor now. The run always makes a delivery, an empty one too. |
+| `delete_monitor` | Deletes a monitor. It answers with `status: deleted`, `deleted_at` and `restorable_until`: it can be restored for 30 days. |
+| `restore_monitor` | Brings back a monitor deleted in the last 30 days, with its id, settings and deliveries. |
+| `get_deliveries` | Reads deliveries, oldest first, across all monitors or for one (`monitor_id`). |
 
-`create_monitor` takes `query` (required), `name`, `webhookUrl`,
-`includeDomains` and `excludeDomains`. To have each new result pushed to your
-server instead of pulled, pass `webhookUrl`, a public HTTPS address. The
-response returns the signing secret once, as `webhookSecret`: store it then,
-and treat it like any key pasted into a chat, because it sits in the
-transcript. Deliveries are signed under
-[Standard Webhooks](https://www.standardwebhooks.com); see
-[how to verify them](https://docs.keenable.ai/products/monitors#verify-a-webhook).
+Arguments are snake_case, as on the
+[Monitors API](https://docs.keenable.ai/products/monitors): `search` (`query`,
+`objective`, `exclude_domains`, `moderation`), `schedule`, `webhook`,
+`max_results`, `snippet_max_length`, `min_importance` (`regular`, `notable` or
+`major`), `deduplicate` and `metadata`.
 
-The wrapper forwards these tools like the others; its built-in copy of the
-tools (used when the hosted server can't be reached) holds only the three
-keyless tools: `search_web_pages`, `fetch_page_content` and `get_billing`.
+- **Schedule.** Without `schedule`, a delivery comes every 10 minutes.
+  `"schedule": "live"` sends each result as soon as it is found, and an object
+  with `interval` (such as `{"interval": "1d"}`) or `cron` (with an optional
+  `timezone`) sends a delivery at each time. `null` is refused.
+- **Size of a delivery.** `create_monitor` defaults to `max_results` 10 and
+  `snippet_max_length` 1000. Over MCP, `max_results` × `snippet_max_length`
+  must be at most 30,000 (for example 10 × 3,000 or 100 × 300), so
+  `max_results: null` (no limit) is refused there.
+- **Webhook.** Pass `webhook` (`url`, optional `events` and `headers`) to have
+  deliveries pushed to your server. MCP answers never carry `webhook.secret`:
+  to check signatures, create the monitor with the
+  [Monitors API](https://docs.keenable.ai/products/monitors), whose answer
+  returns the secret once.
+- **Reading.** A remote MCP server cannot push messages to a chat, so news is
+  pulled: `get_deliveries` without `after` returns the deliveries this reader
+  has not been given yet, and the server remembers what was read, so a
+  scheduled task that starts a new chat every hour still gets each delivery
+  once. `peek: true` looks without moving the reader's place, `after` (a
+  delivery id such as `dlv_123`) reads on from a given delivery, `reader` gives
+  a second person or task a place of its own, and a delivery with
+  `next_cursor` has more results: call again with its `monitor_id` and
+  `cursor`.
+
+An organization can have 20 active monitors by default. Live Monitors cost $2
+per 1,000 deliveries that have results (a delivery carries up to 10 results
+at that price), plus $1 per 1,000 results past the tenth in a delivery; an
+empty delivery is free. See [Pricing](https://docs.keenable.ai/pricing).
+
+The wrapper forwards these tools like the others. To get them through
+`npx @keenable/mcp`, set `KEENABLE_API_KEY` and add the parameter to the
+wrapper's URL. Quote it, since `&` ends a shell command:
+
+```sh
+export KEENABLE_MCP_URL='https://api.keenable.ai/mcp?keenable_title=npm&tools=monitors'
+```
+
+Its built-in copy of the tools (used when the hosted server can't be reached)
+holds only the three keyless tools: `search_web_pages`, `fetch_page_content`
+and `get_billing`.
 
 ## How the wrapper works
 
