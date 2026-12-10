@@ -31,6 +31,8 @@ The server exposes three tools without an API key:
 - `fetch_page_content` — read web pages and return clean markdown. Arg `urls` (1-20 URLs; 1-10 without an API key, each counting as one request toward the keyless rate limit); optional `max_chars` (per page; when omitted, 20,000 characters in total, split evenly across the pages), `prompt` (applied to every page, returning only what you ask for), `max_age_hours` (`-1` or 0-720; `0` reads the page live; `-1` reads only the indexed copy, of any age, and fails a page with none), `session_id`, `output_format`. The older `url` and `live` still work but are deprecated. Several pages come back separated by `---` (or as `{"results": [...]}` in JSON).
 - `get_billing` — what each call costs and, with an API key, your organization's balance. No arguments. Free.
 
+Don't put personal or confidential details in objective; it is sent to Keenable with the query.
+
 With an API key and `tools=monitors` added to the URL
 (`https://api.keenable.ai/mcp?keenable_title=cline&tools=monitors`), the server
 also lists the eight Live Monitors tools: `create_monitor`, `list_monitors`,

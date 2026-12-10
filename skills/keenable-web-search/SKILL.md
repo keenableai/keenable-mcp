@@ -72,6 +72,8 @@ web-fetch tool) before relying on a claim, and cite the source.
 | `--objective "<text>"` | Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters. Longer text is rejected before the request; blank is ignored. |
 | `--json` | Raw JSON instead of formatted text. |
 
+Don't put personal or confidential details in objective; it is sent to Keenable with the query.
+
 Use `--site` for a single site. Use `--exclude-domain` to drop known-noisy
 sites from an otherwise open search. Hosts only, each covering its subdomains
 (`yahoo.com` covers `finance.yahoo.com`); up to 1,000 distinct hosts (2,000

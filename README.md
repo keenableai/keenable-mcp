@@ -155,6 +155,10 @@ wide query.
 
 </details>
 
+### `objective`
+
+Don't put personal or confidential details in objective; it is sent to Keenable with the query.
+
 ### `exclude_domains`
 
 Use `site` for one site and `exclude_domains` (array) to drop sites from the
