@@ -69,7 +69,7 @@ web-fetch tool) before relying on a claim, and cite the source.
 | `--exclude-domain <host>` | Never return results from these hosts or their subdomains. Repeatable, and accepts comma lists: `--exclude-domain pinterest.com,quora.com --exclude-domain reddit.com`. |
 | `--published-after` / `--published-before` | `YYYY-MM-DD` bounds on publish date, for time-sensitive research. |
 | `--acquired-after` / `--acquired-before` | `YYYY-MM-DD` bounds on when the page was indexed. |
-| `--objective "<text>"` | What the search is for, in one to three plain sentences: the goal behind the query and what the query leaves out (who, where, when, which sources count). Use it for multi-step or ambiguous searches and omit it for simple lookups. Don't restate the question or include personal or confidential details. At most 1,000 characters (longer text is rejected before the request; blank is ignored). |
+| `--objective "<text>"` | Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters. Longer text is rejected before the request; blank is ignored. |
 | `--json` | Raw JSON instead of formatted text. |
 
 Use `--site` for a single site. Use `--exclude-domain` to drop known-noisy
@@ -101,9 +101,9 @@ python3 scripts/search.py "diffusion models for inverse problems" \
 python3 scripts/search.py "rust async runtime comparison" \
   --exclude-domain pinterest.com,quora.com
 
-# Multi-step research: say the goal behind the query
+# Always pass --objective: say the goal behind the query
 python3 scripts/search.py "Postgres connection pooler benchmarks" \
-  --objective "Choosing a pooler for a Django app with spiky traffic; I need recent independent benchmarks, not vendor pages."
+  --objective "Choosing a connection pooler for a Django app with spiky traffic. Independent benchmarks from the last two years count; vendor marketing pages do not. Nothing is established yet."
 
 # Documentation lookup
 python3 scripts/search.py "Python asyncio TaskGroup reference"

@@ -125,9 +125,7 @@ def parse_args(argv=None):
     p.add_argument("--acquired-before", dest="acquired_before", help="YYYY-MM-DD")
     p.add_argument(
         "--objective",
-        help="What the search is for, in one to three plain sentences: the goal "
-        "behind the query and what the query leaves out. Use it for multi-step or "
-        "ambiguous searches; omit it for simple lookups. At most 1,000 characters.",
+        help="Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters.",
     )
     p.add_argument("-j", "--json", action="store_true", help="Output raw JSON")
     return p.parse_args(argv)
