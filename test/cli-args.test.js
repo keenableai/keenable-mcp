@@ -20,12 +20,17 @@ test("--help prints usage on stdout and exits 0", () => {
   assert.equal(r.status, 0);
   assert.match(r.stdout, /^Usage: npx -y @keenable\/mcp/);
   assert.match(r.stdout, /KEENABLE_API_KEY/);
+  assert.ok(r.stdout.includes("default: https://api.keenable.ai/mcp?keenable_title=npm"));
   assert.equal(r.stderr, "");
 });
 
-test("-h is the same as --help", () => {
-  assert.equal(parseArgs(["-h"]).action, "help");
-});
+for (const flag of ["-h", "-v"]) {
+  test(`${flag} is not an option: exits 2 with empty stdout`, () => {
+    const r = run(flag);
+    assert.equal(r.status, 2);
+    assert.equal(r.stdout, "");
+  });
+}
 
 test("--version prints the package version and exits 0", () => {
   const r = run("--version");
@@ -37,7 +42,15 @@ test("an unknown argument exits 2 with a fix on stderr", () => {
   const r = run("--api-key", "x");
   assert.equal(r.status, 2);
   assert.equal(r.stdout, "");
-  assert.match(r.stderr, /unknown argument "--api-key"/);
+  assert.match(r.stderr, /takes no command-line arguments/);
   assert.match(r.stderr, /KEENABLE_API_KEY/);
   assert.match(r.stderr, /--help/);
+});
+
+test("an argument holding a key never reaches stderr", () => {
+  const secret = "keen_SENTINEL_9f3a";
+  const r = run(`--api-key=${secret}`, secret);
+  assert.equal(r.status, 2);
+  assert.ok(!r.stderr.includes(secret));
+  assert.ok(!r.stdout.includes(secret));
 });

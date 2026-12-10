@@ -11,22 +11,21 @@ the client starts it and talks to it over stdin and stdout.
 
 Environment:
   KEENABLE_API_KEY   Optional. Your API key; lifts the keyless rate limits.
-  KEENABLE_MCP_URL   Optional. Another server address (default: https://api.keenable.ai/mcp).
+  KEENABLE_MCP_URL   Optional. Another server address (default: https://api.keenable.ai/mcp?keenable_title=npm).
 
 Options:
-  -h, --help      Show this help.
-  -v, --version   Show the version.
+  --help      Show this help.
+  --version   Show the version.
 
 Clients that support remote servers can skip this package and connect to
 https://api.keenable.ai/mcp directly. Docs: https://docs.keenable.ai/mcp-server`;
 
 export function parseArgs(argv) {
   if (argv.length === 0) return { action: "serve" };
-  const [first] = argv;
-  if (argv.length === 1 && (first === "--help" || first === "-h")) return { action: "help" };
-  if (argv.length === 1 && (first === "--version" || first === "-v")) return { action: "version" };
+  if (argv.length === 1 && argv[0] === "--help") return { action: "help" };
+  if (argv.length === 1 && argv[0] === "--version") return { action: "version" };
   return {
     action: "error",
-    message: `keenable-mcp: unknown argument "${first}". The bridge takes no options; set KEENABLE_API_KEY in the environment instead. Run "npx -y @keenable/mcp --help" for usage.`,
+    message: `keenable-mcp: the bridge takes no command-line arguments (got ${argv.length}; not shown, in case one is a key). Set KEENABLE_API_KEY in the environment instead. Run "npx -y @keenable/mcp --help" for usage.`,
   };
 }
