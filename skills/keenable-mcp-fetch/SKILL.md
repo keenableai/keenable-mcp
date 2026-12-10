@@ -9,7 +9,7 @@ description: Reads web pages as clean markdown with the Keenable MCP tool fetch_
 keenable-mcp-search skill. Setup, keys and errors are in the keenable-mcp skill.
 
 ```text
-fetch_page_content {urls (1-20), prompt?, max_chars?, max_age_hours? (-1 to 720),
+fetch_page_content {urls (1-20), prompt?, max_chars?, max_age_hours? (-1 or 0–720),
     session_id?, output_format? (text|json)}
 ```
 
@@ -43,7 +43,9 @@ fetch_page_content {"urls": ["https://example.com/a", "https://example.com/b"]}
 - `prompt: "List every plan with its price"` has an LLM read each page and return only
   what you asked for (at most 2,000 characters of instruction). Prefer it over raising
   `max_chars` on a long page. A page too long for a prompt fails with
-  `prompt_input_too_long`: fetch it again without `prompt`.
+  `prompt_input_too_long`: fetch it again without `prompt`. A zero-data-retention
+  organization can't use `prompt` at all (`zdr_prompt_unsupported`): fetch without it and
+  bound the answer with `max_chars`.
 - `max_chars: 10000` caps the content of each page. Without it, the call returns up to
   20,000 characters in total, split evenly across the pages. The output says how long the
   full page is when it was cut.

@@ -20,8 +20,9 @@ tell the user what is missing; don't edit their MCP config without asking. The f
 - No key or sign-in: the user adds an `X-API-Key` header to the server config, or
   connects through `https://api.keenable.ai/mcp-oauth` and signs in.
 - A `tools` parameter in the URL that names only some tools: the other ones are not
-  listed, and calling them returns `unknown_tool`. The user drops the parameter or sets
-  `tools=monitors`, and restarts the client.
+  listed, and calling them returns `unknown_tool`. The list may be narrow on purpose, so
+  keep it: name the tool the task needs and ask whether the user wants to add just that
+  name to `tools`, then restart the client.
 - A key is set and the tools are still missing: call `get_billing` first. If it fails,
   report that error: the server is not reachable or the key is rejected (the stdio
   wrapper lists only the three base tools when it cannot reach the server). If it
@@ -38,8 +39,10 @@ Before you create one, read every page of the list. Compare only active monitors
 the request, on every setting that decides what the user gets: the topic
 (`search.query`), `search.objective`, `search.exclude_domains`, `search.moderation`,
 `min_importance`, `max_results`, `snippet_max_length`, `deduplicate`, the schedule and
-the delivery destination. When the list answer leaves a setting out, read it with
-`get_monitor`. Reuse one only when all of them fit. When a monitor is close but differs,
+the delivery: the webhook URL and its `webhook.events`. When the list answer leaves a
+setting out, read it with `get_monitor`. Webhook header values are never returned: if
+reuse depends on a header, ask the user to confirm the receiver's setup, without sharing
+the value. Reuse one only when all of them fit. When a monitor is close but differs,
 tell the user how, and ask whether to use it as it is or to create a separate one; don't
 change it, since it belongs to the whole organization.
 
@@ -60,17 +63,18 @@ Keep internal host names, private URLs, tokens, paths and personal data out of i
 `name` and `search.objective`. If leaving them out would change what the user wants
 watched, ask for a safe wording first.
 
-Pick one `idempotency_key` for this request (a unique string, such as the topic and
-today's date, or a random UUID) and keep it. A
-create that failed on a network or server error may still have created the monitor:
-retry with the same key and the same arguments within 24 hours, and the API returns that
-monitor instead of a second one. Without the key, list the monitors to check before you
+Generate a fresh random UUID as the `idempotency_key` for each monitor you mean to
+create, and keep it for retries of that exact request. Don't derive it from the topic or
+date: a second, different monitor on the same topic would reuse the key and fail with
+`idempotency_conflict`. A create that failed on a network or server error may still
+have created the monitor: retry with the same key and the same arguments within 24
+hours, and the API returns that monitor instead of a second one. Without the key, list the monitors to check before you
 create again.
 
 ```json
-create_monitor {"search": {"query": "new model releases by xAI"}, "schedule": "live", "idempotency_key": "xai-releases-dec-10"}
-create_monitor {"search": {"query": "EU AI Act enforcement"}, "schedule": {"interval": "1d"}, "idempotency_key": "ai-act-dec-10"}
-create_monitor {"search": {"query": "rate decisions"}, "schedule": {"cron": "0 9 * * *", "timezone": "Europe/London"}, "idempotency_key": "rates-dec-10"}
+create_monitor {"search": {"query": "new model releases by xAI"}, "schedule": "live", "idempotency_key": "UUID"}
+create_monitor {"search": {"query": "EU AI Act enforcement"}, "schedule": {"interval": "1d"}, "idempotency_key": "UUID"}
+create_monitor {"search": {"query": "rate decisions"}, "schedule": {"cron": "0 9 * * *", "timezone": "Europe/London"}, "idempotency_key": "UUID"}
 ```
 
 `"schedule": "live"` delivers each result as it is found, `{"interval": "1d"}` makes a
@@ -117,13 +121,15 @@ remembers the place, so each run gets each delivery once), or a webhook URL the 
 supplied. Tell the user where updates arrive and how often.
 
 MCP answers never carry the webhook signing secret (`webhook.secret`). If the user's
-receiver must check signatures, the monitor has to be created with the Monitors API,
-which returns the secret once: point the user to
+receiver must check signatures, the webhook has to be set with the Monitors API, which
+returns the secret once: `POST /v2/monitors` for a new monitor with a webhook, or
+`PATCH /v2/monitors/{id}` to add the first webhook to an existing one, which keeps its id,
+schedule and deliveries. The user stores the secret outside chat. Point them to
 https://docs.keenable.ai/products/monitors. A receiver that checks its own key can take
 it in `webhook.headers` instead; the user puts the value in, not you.
 
 ```json
-create_monitor {"search": {"query": "OpenSSL CVEs"}, "webhook": {"url": "https://example.com/hook"}, "idempotency_key": "openssl-dec-10"}
+create_monitor {"search": {"query": "OpenSSL CVEs"}, "webhook": {"url": "https://example.com/hook"}, "idempotency_key": "UUID"}
 ```
 
 ## 5. Test, pause, delete and restore
