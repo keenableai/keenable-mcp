@@ -6,6 +6,7 @@ Usage:
                      [--exclude-domain HOST ...]
                      [--published-after YYYY-MM-DD] [--published-before YYYY-MM-DD]
                      [--acquired-after YYYY-MM-DD] [--acquired-before YYYY-MM-DD]
+                     [--objective "what the search is for"]
                      [--json]
 
 Hits the keyless public endpoint — no API key or signup required.
@@ -27,6 +28,7 @@ _PARAMS = (
     "published_before",
     "acquired_after",
     "acquired_before",
+    "objective",
 )
 
 
@@ -104,6 +106,12 @@ def parse_args(argv=None):
     p.add_argument("--published-before", dest="published_before", help="YYYY-MM-DD")
     p.add_argument("--acquired-after", dest="acquired_after", help="YYYY-MM-DD")
     p.add_argument("--acquired-before", dest="acquired_before", help="YYYY-MM-DD")
+    p.add_argument(
+        "--objective",
+        help="What the search is for, in one to three plain sentences: the goal "
+        "behind the query and what the query leaves out. Pass it whenever the search "
+        "serves a larger task or the query alone is ambiguous. At most 1,000 characters.",
+    )
     p.add_argument("-j", "--json", action="store_true", help="Output raw JSON")
     return p.parse_args(argv)
 
@@ -118,6 +126,7 @@ def main(argv=None):
         published_before=args.published_before,
         acquired_after=args.acquired_after,
         acquired_before=args.acquired_before,
+        objective=args.objective,
     )
     print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else format_results(data))
 

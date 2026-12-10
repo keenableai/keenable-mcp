@@ -113,6 +113,12 @@ class RequestTest(unittest.TestCase):
             "acquired_before": "2025-01-01",
         })
 
+    def test_objective_flag_reaches_body(self):
+        sent, _ = self._run(["q", "--objective", "Goal behind q; what q leaves out."])
+        self.assertEqual(json.loads(sent[0].data), {
+            "query": "q", "mode": "pro", "objective": "Goal behind q; what q leaves out.",
+        })
+
     def test_plain_query_body_has_no_filters(self):
         sent, _ = self._run(["q"])
         self.assertEqual(json.loads(sent[0].data), {"query": "q", "mode": "pro"})

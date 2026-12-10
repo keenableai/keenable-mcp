@@ -1,6 +1,6 @@
 ---
 name: keenable-web-search
-version: "1.2.0"
+version: "1.3.0"
 description: "Web search and research skill. Search the web for current, citable information — news, research papers, documentation, company and market research, fact-checking, and any page beyond the model's training data. Runs a bundled Python script (stdlib only, no API key, no install). NOT for local file operations or non-web tasks."
 license: MIT
 repository: https://github.com/keenableai/keenable-mcp
@@ -69,6 +69,7 @@ web-fetch tool) before relying on a claim, and cite the source.
 | `--exclude-domain <host>` | Never return results from these hosts or their subdomains. Repeatable, and accepts comma lists: `--exclude-domain pinterest.com,quora.com --exclude-domain reddit.com`. |
 | `--published-after` / `--published-before` | `YYYY-MM-DD` bounds on publish date, for time-sensitive research. |
 | `--acquired-after` / `--acquired-before` | `YYYY-MM-DD` bounds on when the page was indexed. |
+| `--objective "<text>"` | What the search is for, in one to three plain sentences: the goal behind the query and what the query leaves out (who, where, when, which sources count). Pass it whenever the search serves a larger task, a multi-step research, or the query alone is ambiguous; keep the query short. Don't restate the question or include personal or confidential details. At most 1,000 characters. |
 | `--json` | Raw JSON instead of formatted text. |
 
 Use `--site` for a single site. Use `--exclude-domain` to drop known-noisy
@@ -99,6 +100,10 @@ python3 scripts/search.py "diffusion models for inverse problems" \
 # Open search minus noisy sites
 python3 scripts/search.py "rust async runtime comparison" \
   --exclude-domain pinterest.com,quora.com
+
+# Search that is one step of a larger task: keep the query short, say the goal
+python3 scripts/search.py "Postgres connection pooler benchmarks" \
+  --objective "Choosing a pooler for a Django app with spiky traffic; I need recent independent benchmarks, not vendor pages."
 
 # Documentation lookup
 python3 scripts/search.py "Python asyncio TaskGroup reference"
