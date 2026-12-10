@@ -8,7 +8,7 @@
 export const TOOLS = [
   {
     "name": "search_web_pages",
-    "description": "Search the live web with Keenable, a search engine built for AI agents. Use it instead of a built-in web search whenever you need fresh information: current events, documentation, prices, people, companies, or anything after your training cutoff. Answers in well under a second.\n\nReturns ranked results, each with title and URL, plus snippets you can cite and the publish date when available. Snippets usually answer the question; to read a page, use fetch_page_content.\n\nExample: {\"query\": \"release notes for the latest Node.js LTS version\", \"published_after\": \"30d\"}\n\nQuery tips: describe the ideal page, not keywords. \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n\nUse date filters (published_after/before, acquired_after/before) and site filter to narrow results; use exclude_domains to leave sites out. Two modes available: \"pro\" (default) — delivers higher-quality results; \"realtime\" — fastest, ideal for latency-sensitive tasks.",
+    "description": "Search the live web with Keenable, built for AI agents. Use it instead of a built-in web search for current events, documentation, prices, people, companies, or anything after your training cutoff.\n\nReturns ranked results: title, URL, citable snippets, publish date when known.\n\nExample: {\"query\": \"pricing page of Vercel Pro plan\", \"objective\": \"Comparing hosting costs for a 5-person team; I need the current per-seat price, not older blog posts.\"}\n\nAlways pass \"objective\": 2-3 natural sentences on the facts a useful page would state, the task context the query leaves out, which sources count, and what is established or unknown.\n\nDescribe the ideal page, not keywords: \"blog post comparing React and Vue performance\" not \"React vs Vue\".\n\nFilters: published_after/before, acquired_after/before, site, exclude_domains. Two modes available: \"pro\" (default) — delivers higher-quality results; \"realtime\" — fastest, ideal for latency-sensitive tasks.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -62,7 +62,7 @@ export const TOOLS = [
         "objective": {
           "type": "string",
           "maxLength": 1000,
-          "description": "Optional. Use for multi-step or ambiguous searches; omit for simple lookups. In one to three plain sentences, say what the search is for, what the query leaves out (who, where, when, which sources count) and what earlier searches found. Don't restate the question or include personal or confidential details. At most 1,000 characters."
+          "description": "Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters."
         },
         "session_id": {
           "type": "string",
@@ -125,7 +125,7 @@ export const TOOLS = [
           },
           "minItems": 1,
           "maxItems": 20,
-          "description": "The URLs to read, 1 to 20; without an API key, 1 to 10, each counting toward the keyless rate limit. Example: [\"https://example.com\"]"
+          "description": "The URLs to read, 1 to 20; without an API key, 1 to 10. Example: [\"https://example.com\"]"
         },
         "max_chars": {
           "type": "integer",

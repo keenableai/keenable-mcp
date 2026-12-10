@@ -1,6 +1,6 @@
 ---
 name: keenable-web-search
-version: "1.2.0"
+version: "1.3.0"
 description: "Web search and research skill. Search the web for current, citable information — news, research papers, documentation, company and market research, fact-checking, and any page beyond the model's training data. Runs a bundled Python script (stdlib only, no API key, no install). NOT for local file operations or non-web tasks."
 license: MIT
 repository: https://github.com/keenableai/keenable-mcp
@@ -69,7 +69,10 @@ web-fetch tool) before relying on a claim, and cite the source.
 | `--exclude-domain <host>` | Never return results from these hosts or their subdomains. Repeatable, and accepts comma lists: `--exclude-domain pinterest.com,quora.com --exclude-domain reddit.com`. |
 | `--published-after` / `--published-before` | `YYYY-MM-DD` bounds on publish date, for time-sensitive research. |
 | `--acquired-after` / `--acquired-before` | `YYYY-MM-DD` bounds on when the page was indexed. |
+| `--objective "<text>"` | Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters. Longer text is rejected before the request; blank is ignored. |
 | `--json` | Raw JSON instead of formatted text. |
+
+Don't put personal or confidential details in objective; it is sent to Keenable with the query.
 
 Use `--site` for a single site. Use `--exclude-domain` to drop known-noisy
 sites from an otherwise open search. Hosts only, each covering its subdomains
@@ -99,6 +102,10 @@ python3 scripts/search.py "diffusion models for inverse problems" \
 # Open search minus noisy sites
 python3 scripts/search.py "rust async runtime comparison" \
   --exclude-domain pinterest.com,quora.com
+
+# Always pass --objective: say the goal behind the query
+python3 scripts/search.py "Postgres connection pooler benchmarks" \
+  --objective "Choosing a connection pooler for a Django app with spiky traffic. Independent benchmarks from the last two years count; vendor marketing pages do not. Nothing is established yet."
 
 # Documentation lookup
 python3 scripts/search.py "Python asyncio TaskGroup reference"

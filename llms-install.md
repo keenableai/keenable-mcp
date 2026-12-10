@@ -27,9 +27,23 @@ it so the install is not counted as Cline.
 
 The server exposes three tools without an API key:
 
-- `search_web_pages` — live web search. Required arg `query`; optional `site`, `exclude_domains` (array of hosts, each covering its subdomains, or public suffixes with a leading dot such as `.gov`; up to 1,000 distinct entries; the API rejects anything else with `invalid_filter`; full rules in the README's `exclude_domains` section), `published_after`/`published_before`, `acquired_after`/`acquired_before`, `query_time` (point-in-time upper bound, not a recency filter), `max_results` (1-50), `snippet_max_length` (180-10000), `session_id`, `objective` (what the search is for, at most 1,000 characters), `output_format`, `disable_cards` (plain web pages instead of Keenable-written cards), `moderation` (`moderate` or `strict` to filter unsafe results; leave it out for none). With an API key (below), it also takes `mode` (`pro` or `realtime`).
+- `search_web_pages` — live web search. Required arg `query`; optional `site`, `exclude_domains` (array of hosts, each covering its subdomains, or public suffixes with a leading dot such as `.gov`; up to 1,000 distinct entries; the API rejects anything else with `invalid_filter`; full rules in the README's `exclude_domains` section), `published_after`/`published_before`, `acquired_after`/`acquired_before`, `query_time` (point-in-time upper bound, not a recency filter), `max_results` (1-50), `snippet_max_length` (180-10000), `session_id`, `objective` (always fill it in: 2-3 natural sentences, no field labels or line breaks, on the facts a useful page would state (only ones you know), the task context the query leaves out, which sources count, and what is established or still unknown; at most 1,000 characters), `output_format`, `disable_cards` (plain web pages instead of Keenable-written cards), `moderation` (`moderate` or `strict` to filter unsafe results; leave it out for none). With an API key (below), it also takes `mode` (`pro` or `realtime`).
 - `fetch_page_content` — read web pages and return clean markdown. Arg `urls` (1-20 URLs; 1-10 without an API key, each counting as one request toward the keyless rate limit); optional `max_chars` (per page; when omitted, 20,000 characters in total, split evenly across the pages), `prompt` (applied to every page, returning only what you ask for), `max_age_hours` (`-1` or 0-720; `0` reads the page live; `-1` reads only the indexed copy, of any age, and fails a page with none), `session_id`, `output_format`. The older `url` and `live` still work but are deprecated. Several pages come back separated by `---` (or as `{"results": [...]}` in JSON).
 - `get_billing` — what each call costs and, with an API key, your organization's balance. No arguments. Free.
+
+Don't put personal or confidential details in objective; it is sent to Keenable with the query.
+
+With an API key and `tools=monitors` added to the URL
+(`https://api.keenable.ai/mcp?keenable_title=cline&tools=monitors`), the server
+also lists the eight Live Monitors tools: `create_monitor`, `list_monitors`,
+`get_monitor`, `update_monitor`, `trigger_monitor`, `delete_monitor`,
+`restore_monitor` and `get_deliveries`, if Live Monitors is turned on for the
+key's organization (otherwise only the three tools above are listed). They take
+snake_case arguments. Without
+`schedule` a monitor delivers every 10 minutes; `"schedule": "live"` sends each
+result as soon as it is found. An organization can have 20 active monitors by
+default, and a delivery with results is paid (see the README's Monitor tools
+section).
 
 ## Optional: API key
 
@@ -51,7 +65,9 @@ the `X-API-Key` header and use the `/mcp` URL:
 ## Verify
 
 After install, ask the agent to list tools for the `keenable` server; it should
-return `search_web_pages` and `fetch_page_content`. A simple check is to run a
+return `search_web_pages`, `fetch_page_content` and `get_billing` (plus the
+Monitors tools with a key and `tools=monitors`, for an organization that has
+Live Monitors turned on). A simple check is to run a
 `search_web_pages` call with `query: "model context protocol"`.
 
 ## Get a key
