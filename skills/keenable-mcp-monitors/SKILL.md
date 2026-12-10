@@ -37,9 +37,9 @@ the request, on every setting that decides what the user gets: the topic
 (`search.query`), `search.objective`, `search.exclude_domains`, `search.moderation`,
 `min_importance`, `max_results`, `snippet_max_length`, `deduplicate`, the schedule and
 the delivery destination. When the list answer leaves a setting out, read it with
-`get_monitor`. Reuse one only when all of them fit. When a monitor is close but differs, tell the user how, and
-ask whether to use it as it is or to create a separate one; don't change it, since it
-belongs to the whole organization.
+`get_monitor`. Reuse one only when all of them fit. When a monitor is close but differs,
+tell the user how, and ask whether to use it as it is or to create a separate one; don't
+change it, since it belongs to the whole organization.
 
 ```json
 list_monitors {"status": "active"}
