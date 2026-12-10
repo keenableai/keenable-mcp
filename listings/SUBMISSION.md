@@ -115,6 +115,8 @@ staff recommend for most plugins, then to the curated marketplace.
   same skill is published to ClawHub, so skills.sh and ClawHub calls are not
   told apart. skills.sh's own install count is the per-store number until the
   skill gets its own tag.
-- **Check:** `npx skills add keenableai/keenable-mcp --list` should show only
-  `keenable-web-search`.
+- **Check:** `npx skills add keenableai/keenable-mcp --list` should show
+  `keenable-web-search` and the six MCP skills: `keenable-mcp`,
+  `keenable-mcp-search`, `keenable-mcp-fetch`, `keenable-mcp-research`,
+  `keenable-mcp-docs-lookup` and `keenable-mcp-monitors`.
 - **Status:** not submitted (not seeded).
