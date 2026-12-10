@@ -93,7 +93,7 @@ test("Cline install guide connects to the URL with keenable_title=cline and tags
 test("server.json is the MCP Registry entry", () => {
   const server = json("server.json");
   assert.equal(server.name, "ai.keenable/web-search");
-  assert.equal(server.version, "0.2.2");
+  assert.equal(server.version, "0.4.0");
   assert.deepEqual(
     server.remotes.map((r) => r.url),
     ["https://api.keenable.ai/mcp-public?keenable_title=mcp-registry"],
