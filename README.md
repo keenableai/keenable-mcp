@@ -1,27 +1,159 @@
 # Keenable MCP
 
-MCP server for live web search and clean-markdown page fetch over the
-[Keenable](https://keenable.ai) web index.
+Hosted web search and page fetch for AI agents. No account or API key needed.
 
-- **Hosted endpoint:** `https://api.keenable.ai/mcp` (Streamable HTTP)
-- **Tools:** `search_web_pages`, `fetch_page_content`
-- **Keyless by default** (1,000 requests/hour). An optional API key lifts the cap.
-- **Rate limits:** 10 calls per second per organization with a key (by default;
-  raise it from the console), and 10 per second plus 1,000 per hour per IP
-  address without one. Searches and fetches share the limit. The server's
-  instructions tell agents to send at most 5 calls at once and to wait out the
-  `Retry after` a rate-limit error states.
+```text
+https://api.keenable.ai/mcp
+```
 
-The server is hosted, so most clients just point at the URL. For clients (or
-config paths) that only accept a stdio `command` there is a thin npm wrapper
-(`@keenable/mcp`) that bridges to the same endpoint.
+[![Install in Cursor](https://img.shields.io/badge/Cursor-Install_Keenable-000000?style=flat-square&logo=cursor)](https://cursor.com/en/install-mcp?name=keenable&config=eyJ1cmwiOiJodHRwczovL2FwaS5rZWVuYWJsZS5haS9tY3AifQ%3D%3D)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_Keenable-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=keenable&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//api.keenable.ai/mcp%22%7D)
+[![MCP Badge](https://lobehub.com/badge/mcp/keenableai-keenable-mcp)](https://lobehub.com/mcp/keenableai-keenable-mcp)
+
+One Streamable HTTP endpoint gives any MCP client two tools: `search_web_pages`
+finds current pages with URLs to cite, and `fetch_page_content` reads any page
+as clean markdown. [Keenable](https://keenable.ai) runs the server, so most
+clients just point at the URL; for clients that only start a stdio `command`
+there is a thin npm wrapper, [`@keenable/mcp`](#stdio-wrapper). An optional
+[API key](#api-key-optional) gives your organization its own rate limit.
+
+**For agents:** every docs page is listed in
+[docs.keenable.ai/llms.txt](https://docs.keenable.ai/llms.txt), setup steps for
+the SDKs, MCP server and CLI are in
+[docs.keenable.ai/skill.md](https://docs.keenable.ai/skill.md), and
+[choose.md](https://docs.keenable.ai/choose.md) picks a product for a job.
+
+**Keenable** is web search for AI agents: Search returns ranked web pages with
+excerpts and URLs to cite, and Fetch returns any page as clean markdown. Both
+work without an account or API key. Use the
+[SDKs](https://github.com/keenableai/keenable-sdk) in application code, this
+[MCP server](https://github.com/keenableai/keenable-mcp) to give an agent tools,
+and the [CLI](https://github.com/keenableai/keenable-cli) from a terminal or to
+set up MCP in your coding agents. Docs: [docs.keenable.ai](https://docs.keenable.ai).
+
+## Ask your agent to install it
+
+Paste this into Claude Code, Codex, Cursor or any agent that can edit its own
+MCP config (the same prompt as on
+[docs.keenable.ai/mcp-server](https://docs.keenable.ai/mcp-server#ask-your-agent-to-install-it)):
+
+```text
+Add the Keenable MCP server to this coding agent with no API key. Follow https://docs.keenable.ai/mcp-server.md and use the keyless URL it gives for this client: https://api.keenable.ai/mcp-public for Codex, Devin Desktop or a client that fails on OAuth discovery, otherwise https://api.keenable.ai/mcp. Then tell me how to restart or reload this client so it loads the server, and the test to run after that: search the web for "Keenable MCP server tools" with the `search_web_pages` tool and show the 3 cited results. If the call fails, stop and show me the error.
+```
+
+Most clients load MCP servers only when they start, so restart the client, or reload it where the client offers that, then ask for the test search in the new session. The test then runs on the server the agent added, not on one this session loaded earlier. In Claude Code, `/mcp`
+then shows whether Keenable is connected.
+
+## Setup
+
+Clients with remote MCP support connect to the URL directly.
+
+**Claude Code** is one command:
+
+```sh
+claude mcp add keenable --transport http https://api.keenable.ai/mcp --scope user
+```
+
+**Cursor** takes this entry in `~/.cursor/mcp.json`. Other clients use other keys or types
+(Gemini CLI, VS Code, Cline, Windsurf): see [Setup by client](#setup-by-client) and the
+[full client table](https://docs.keenable.ai/mcp-server).
+
+```json
+{
+  "mcpServers": {
+    "keenable": {
+      "type": "streamable-http",
+      "url": "https://api.keenable.ai/mcp"
+    }
+  }
+}
+```
+
+**Codex** takes a table in `~/.codex/config.toml`. Codex has its own web search
+turned on by default, and it keeps using that instead of Keenable, so turn it
+off with the top-level `web_search` key. Put that key above the
+`[mcp_servers.keenable]` line: a key written below a table header belongs to
+that table, and Codex ignores it there without an error.
+
+```toml
+web_search = "disabled"
+
+[mcp_servers.keenable]
+url = "https://api.keenable.ai/mcp-public"
+```
+
+Without a key, use `/mcp-public`. On `/mcp`, the OAuth discovery metadata can
+make Codex start a browser sign-in. To send a key, see [API key](#api-key-optional).
+Restart Codex, then run `/mcp` to check that the server is connected.
+
+### Setup by client
+
+Other clients spell it differently:
+
+| Client | Where | What differs |
+|---|---|---|
+| Claude Code | the command above, or `.mcp.json` | `"type": "http"` in `.mcp.json` (`--scope project` writes that file for you) |
+| Claude Desktop, claude.ai and the Claude mobile apps | Connectors | Add **Keenable Web Search** from Claude's Connectors Directory, or add a custom connector with `https://api.keenable.ai/mcp-oauth`, which signs you in to Keenable. Claude Desktop's config file ignores `url` entries; use the [stdio wrapper](#stdio-wrapper) there. |
+| Cline | `cline_mcp_settings.json` | Set `"type": "streamableHttp"`. Without a type Cline falls back to the legacy SSE transport. See [`llms-install.md`](llms-install.md). |
+| VS Code | `.vscode/mcp.json` | The top-level key is `servers`, not `mcpServers`, and the type is `"http"`. |
+| Codex | `~/.codex/config.toml` | See above. |
+| Clients that fail on OAuth discovery | any | Use `https://api.keenable.ai/mcp-public`. It is the same server without OAuth metadata (and without the `mode` parameter). |
+
+### Stdio wrapper
+
+For clients or config paths that only accept a stdio `command` (for example
+Claude Desktop's `claude_desktop_config.json`), run the wrapper with `npx`:
+
+```json
+{
+  "mcpServers": {
+    "keenable": {
+      "command": "npx",
+      "args": ["-y", "@keenable/mcp"]
+    }
+  }
+}
+```
+
+That is all you need for keyless use.
+
+## Try it
+
+Once connected, ask your agent. Naming the tool makes sure the answer comes
+from Keenable and not from a built-in search; check that the tool call it shows
+comes from the `keenable` server:
+
+- "Use search_web_pages to find what changed in the latest Node.js LTS release, and cite your sources."
+- "Use search_web_pages with site vercel.com to find the Vercel Pro plan pricing page, and summarize the plan."
+- "Use fetch_page_content to read https://docs.keenable.ai/mcp-server and tell me which URL Codex should use."
+- "Use search_web_pages to find three recent articles on grid-scale battery storage, excluding pinterest.com and quora.com."
 
 ## Tools
+
+| Tool | What it does | Access |
+|---|---|---|
+| `search_web_pages` | Live web search: ranked pages with title, URL, snippet and publish date | No key needed |
+| `fetch_page_content` | Reads 1-20 web pages and returns clean markdown, or only what a `prompt` asks for | No key needed (1-10 URLs per call without a key) |
+| `get_billing` | What each call costs and, with a key, your balance | No key needed |
+| [Monitor tools](#monitor-tools) | Live Monitors: standing searches that deliver new pages about a topic | An API key or a Keenable sign-in, Monitors on for your organization, and `?tools=monitors` in the URL |
+
+**When to use which:** search first to find sources, and the snippets often
+answer the question. Fetch only the few pages worth reading in full, or a URL
+the user names. Narrow a search with `site`, `exclude_domains` and
+`published_after` (relative offsets such as `7d` work) rather than issuing a
+wider one. For a broad question, run several focused searches instead of one
+wide query.
+
+<details>
+<summary><b>All parameters</b></summary>
 
 | Tool | Description |
 |---|---|
 | `search_web_pages` | Live web search. Args: `query` (required), plus optional `mode` (`pro` or `realtime`; not offered on `/mcp-public`), `site`, `exclude_domains`, `published_after` / `published_before`, `acquired_after` / `acquired_before`, `query_time` (point-in-time upper bound, not a recency filter), `max_results` (1-50), `snippet_max_length` (180-10000), `session_id`, `objective` (two or three sentences on what the search is for, at most 1,000 characters), `output_format`, `disable_cards` (plain web pages instead of Keenable-written cards), `moderation` (`moderate` or `strict` to filter unsafe results; leave it out for none). |
 | `fetch_page_content` | Read web pages and return clean markdown. Args: `urls` (1-20 URLs; 1-10 without an API key, where each URL counts as one request toward the keyless rate limit; with a key a call counts as one request however many URLs it has), optional `max_chars` (per page; when omitted, 20,000 characters in total, split evenly across the pages), `prompt` (applied to every page, returning only what you ask for; a page too long for a prompt fails with `prompt_input_too_long`, so fetch it again without `prompt`), `max_age_hours` (`-1` or 0-720: how old Keenable's indexed copy may be; `0` reads the page live; `-1` reads only the indexed copy, of any age, and a page with no indexed copy fails), `session_id`, `output_format`. `url` and `live` are deprecated but still accepted (`live: true` means `max_age_hours: 0`). One URL returns the page as before; several pages are separated by `---` in text and come back as `{"results": [...]}` with `output_format: "json"`, where a page that failed carries its error. The call is a tool error only when every page fails, or when a URL is invalid, private or listed twice (then nothing is fetched). Errors say whether a retry can help (`Retryable: yes` or `no`). |
+| `get_billing` | What each Keenable call costs and, with an API key, your organization's balance and where to top up. No arguments. Free. |
+
+</details>
 
 ### `exclude_domains`
 
@@ -52,86 +184,16 @@ The hosted server is the validator; the npm wrapper passes the list through
 unchanged. `src/tools.js` copies the server's own parameter text verbatim, so
 it changes only when the server's does.
 
-## Use it
-
-### Remote (recommended)
-
-Clients with remote MCP support connect to the URL directly. Claude Code is
-one command:
-
-```sh
-claude mcp add keenable --transport http https://api.keenable.ai/mcp --scope user
-```
-
-Cursor takes this entry:
-
-```json
-{
-  "mcpServers": {
-    "keenable": {
-      "type": "streamable-http",
-      "url": "https://api.keenable.ai/mcp"
-    }
-  }
-}
-```
-
-Codex takes a table in `~/.codex/config.toml`. Codex has its own web search
-turned on by default, and it keeps using that instead of Keenable, so turn it
-off with the top-level `web_search` key. Put that key above the
-`[mcp_servers.keenable]` line: a key written below a table header belongs to
-that table, and Codex ignores it there without an error.
-
-```toml
-web_search = "disabled"
-
-[mcp_servers.keenable]
-url = "https://api.keenable.ai/mcp-public"
-```
-
-Without a key, use `/mcp-public`. On `/mcp`, the OAuth discovery metadata can
-make Codex start a browser sign-in. To send a key, see [API key](#api-key-optional).
-Restart Codex, then run `/mcp` to check that the server is connected.
-
-Other clients spell it differently:
-
-- **Claude Code**: the command above, or `"type": "http"` in `.mcp.json`
-  (`--scope project` writes that file for you).
-- **Claude Desktop, claude.ai and the Claude mobile apps**: add **Keenable Web
-  Search** from Claude's Connectors Directory, or add a custom connector with
-  `https://api.keenable.ai/mcp-oauth`, which signs you in to Keenable. Claude
-  Desktop's config file ignores `url` entries; use the
-  [stdio wrapper](#stdio-eg-claude-desktops-claude_desktop_configjson) there.
-- **Cline** (`cline_mcp_settings.json`): set `"type": "streamableHttp"`. Without
-  a type Cline falls back to the legacy SSE transport. See
-  [`llms-install.md`](llms-install.md).
-- **VS Code** (`.vscode/mcp.json`): the top-level key is `servers`, not
-  `mcpServers`, and the type is `"http"`.
-- **Clients that fail on OAuth discovery**: use
-  `https://api.keenable.ai/mcp-public`. It is the same server without OAuth
-  metadata (and without the `mode` parameter).
-
-### Stdio (e.g. Claude Desktop's `claude_desktop_config.json`)
-
-For clients or config paths that only accept a stdio `command`, run the wrapper
-with `npx`:
-
-```json
-{
-  "mcpServers": {
-    "keenable": {
-      "command": "npx",
-      "args": ["-y", "@keenable/mcp"]
-    }
-  }
-}
-```
-
-That is all you need for keyless use.
-
 ## API key (optional)
 
-Keenable is keyless by default. To lift the hourly rate limit, pass a key.
+Keenable is keyless by default (1,000 requests per hour per IP address). To
+lift the hourly rate limit, pass a key.
+
+**Rate limits:** 10 calls per second per organization with a key (by default;
+raise it from the console), and 10 per second plus 1,000 per hour per IP
+address without one. Searches and fetches share the limit. The server's
+instructions tell agents to send at most 5 calls at once and to wait out the
+`Retry after` a rate-limit error states.
 
 Claude Code:
 
@@ -200,56 +262,85 @@ submitted and its status.
 
 ## Monitor tools
 
-With an API key (or a Keenable sign-in on a remote connection), the server
-also lists four [Monitors](https://docs.keenable.ai/products/monitors) tools:
-`create_monitor`, `list_monitors`, `get_monitor_results` and `delete_monitor`.
-A monitor watches the web for you, in one of two kinds:
+The hosted server also has eight
+[Live Monitors](https://docs.keenable.ai/products/monitors) tools. They are
+opt-in: the server lists them only when the URL asks for them with the `tools`
+query parameter, the connection carries an API key (or a Keenable sign-in on a
+remote connection), and Monitors is on for your organization. Keyless
+connections, `/mcp-public` and the other URLs list only `search_web_pages`,
+`fetch_page_content` and `get_billing`.
 
-- A **search monitor** is a standing query: every newly crawled page that is
-  news about its topic is kept as a result of that monitor.
-- A **page monitor** (`"type": "page"` on the Monitors API) watches one public
-  page, such as a competitor's pricing page, and reports when it changes in a
-  way that matters (`page.watch_for`, `page.sensitivity`), with a summary of
-  the change and a word-level diff.
+```text
+https://api.keenable.ai/mcp?tools=monitors
+```
 
-A monitor runs on a schedule: once, at an interval of 10 minutes or more
-(a page monitor checks hourly unless told otherwise), or on a cron expression
-in a time zone that runs at most every 10 minutes. It can be paused and
-resumed; a resumed monitor carries on at its next scheduled time without a
-catch-up run. With an `output_schema` (a supported subset of JSON Schema), a
-run also returns structured output in that shape.
+`tools=monitors` adds all eight to the three base tools. A comma-separated list
+of tool names, such as `tools=get_deliveries,list_monitors` (or the same names
+repeated: `tools=get_deliveries&tools=list_monitors`), adds only those; names
+that are not Monitors tools are ignored. The tools appear only with an API key
+or sign-in for an organization that has Live Monitors turned on. Claude Code with a key:
 
-Monitors is free for now: requests and runs cost nothing. An organization can
-have up to 100 active monitors. `create_monitor` creates search monitors, and
-`get_monitor_results` returns their results. For everything else (creating a
-page monitor and reading its changes and version history, setting a schedule
-or an output schema, pausing, resuming, renaming or changing a monitor,
-starting a run or reading one), use the
-[Monitors API](https://docs.keenable.ai/api-reference/monitors/create), the
-SDKs or the CLI.
+```sh
+claude mcp add keenable --transport http "https://api.keenable.ai/mcp?tools=monitors" --scope user \
+  --header "X-API-Key: YOUR_KEY"
+```
 
-A remote MCP server cannot push messages to a chat, so news is pulled:
-`get_monitor_results` returns the results a reader has not been given yet,
-across all monitors or for one, each once, and the server remembers what was
-read, so a scheduled task that starts a new chat every hour still gets each
-result once. `peek: true` looks without marking results as read, and
-`includeSeen: true` with a `monitorId` pages through that monitor's results,
-read or not. Pass `reader` to give a second person or task a separate reading
-position. Keyless connections list only
-`search_web_pages` and `fetch_page_content`.
+| Tool | What it does |
+|---|---|
+| `create_monitor` | Starts watching the web for news about a topic (`search.query`). The first delivery comes at once, also when it has no results. |
+| `list_monitors` | Lists your organization's monitors, newest first. `status` is `active`, `paused` or `deleted`; deleted ones are listed only when asked for. |
+| `get_monitor` | Reads one monitor by `id`. |
+| `update_monitor` | Changes a monitor. A field you don't send keeps its value; `status` pauses (`paused`) or resumes (`active`) it. |
+| `trigger_monitor` | Runs a monitor now. The run always makes a delivery, an empty one too. |
+| `delete_monitor` | Deletes a monitor. It answers with `status: deleted`, `deleted_at` and `restorable_until`: it can be restored for 30 days. |
+| `restore_monitor` | Brings back a monitor deleted in the last 30 days, with its id, settings and deliveries. |
+| `get_deliveries` | Reads deliveries, oldest first, across all monitors or for one (`monitor_id`). |
 
-`create_monitor` takes `query` (required), `name`, `webhookUrl`,
-`includeDomains` and `excludeDomains`. To have each new result pushed to your
-server instead of pulled, pass `webhookUrl`, a public HTTPS address. The
-response returns the signing secret once, as `webhookSecret`: store it then,
-and treat it like any key pasted into a chat, because it sits in the
-transcript. Deliveries are signed under
-[Standard Webhooks](https://www.standardwebhooks.com); see
-[how to verify them](https://docs.keenable.ai/products/monitors#verify-a-webhook).
+Arguments are snake_case, as on the
+[Monitors API](https://docs.keenable.ai/products/monitors): `search` (`query`,
+`objective`, `exclude_domains`, `moderation`), `schedule`, `webhook`,
+`max_results`, `snippet_max_length`, `min_importance` (`regular`, `notable` or
+`major`), `deduplicate` and `metadata`.
 
-The wrapper forwards these tools like the others; its built-in copy of the
-tools (used when the hosted server can't be reached) holds only the two search
-tools.
+- **Schedule.** Without `schedule`, a delivery comes every 10 minutes.
+  `"schedule": "live"` sends each result as soon as it is found, and an object
+  with `interval` (such as `{"interval": "1d"}`) or `cron` (with an optional
+  `timezone`) sends a delivery at each time. `null` is refused.
+- **Size of a delivery.** `create_monitor` defaults to `max_results` 10 and
+  `snippet_max_length` 1000. Over MCP, `max_results` × `snippet_max_length`
+  must be at most 30,000 (for example 10 × 3,000 or 100 × 300), so
+  `max_results: null` (no limit) is refused there.
+- **Webhook.** Pass `webhook` (`url`, optional `events` and `headers`) to have
+  deliveries pushed to your server. MCP answers never carry `webhook.secret`:
+  to check signatures, create the monitor with the
+  [Monitors API](https://docs.keenable.ai/products/monitors), whose answer
+  returns the secret once.
+- **Reading.** A remote MCP server cannot push messages to a chat, so news is
+  pulled: `get_deliveries` without `after` returns the deliveries this reader
+  has not been given yet, and the server remembers what was read, so a
+  scheduled task that starts a new chat every hour still gets each delivery
+  once. `peek: true` looks without moving the reader's place, `after` (a
+  delivery id such as `dlv_123`) reads on from a given delivery, `reader` gives
+  a second person or task a place of its own, and a delivery with
+  `next_cursor` has more results: call again with its `monitor_id` and
+  `cursor`.
+
+An organization can have 20 active monitors by default. Live Monitors cost $2
+per 1,000 deliveries that have results (a delivery carries up to 10 results
+at that price), plus $1 per 1,000 results past the tenth in a delivery; an
+empty delivery is free. See [Pricing](https://docs.keenable.ai/pricing).
+
+The wrapper forwards these tools like the others. To get them through
+`npx @keenable/mcp`, set `KEENABLE_API_KEY` and add the parameter to the
+wrapper's URL. Quote it, since `&` ends a shell command:
+
+```sh
+export KEENABLE_MCP_URL='https://api.keenable.ai/mcp?keenable_title=npm&tools=monitors'
+```
+
+Its built-in copy of the tools (used when the hosted server can't be reached)
+holds only the three keyless tools: `search_web_pages`, `fetch_page_content`
+and `get_billing`.
 
 ## How the wrapper works
 
@@ -293,7 +384,7 @@ npm test
 
 `npm test` runs the unit tests and a stdio smoke test of the discovery build
 (`src/discovery.js`): `initialize` must advertise the server metadata and
-`tools/list` must return both tools. It also runs the bridge (`src/index.js`)
+`tools/list` must return the three tools a keyless connection lists. It also runs the bridge (`src/index.js`)
 against a local stand-in for the hosted server, so no test needs the network. CI runs it on Node 18, 20 and 22 and on
 the oldest MCP SDK the package accepts. The skill script's tests run with
 `python3 -I -m unittest discover -s test/skill -p "test_*.py"`, also in CI. They
@@ -306,15 +397,15 @@ The npm version lives only in `package.json`; the bridge reads it at runtime.
 `packages[].version`, so bump both. `npm run check:version` compares them and
 runs automatically before `npm publish`. The top-level `server.json` `version`
 is the registry entry's own version and is bumped whenever `server.json`
-changes. The live registry entry is 0.2.1; `server.json` is 0.2.2 (npm 0.1.2)
-and is published with the next npm release.
+changes. The live registry entry is 0.2.1; the version in `server.json` is
+published with the next npm release.
 
 To release a new npm version:
 
 1. Bump `version` in `package.json` and `packages[].version` in `server.json`,
    and merge to `main`.
-2. Create a GitHub Release tagged `v<version>` (for example `v0.1.2`) on that
-   commit.
+2. Create a GitHub Release tagged `v` plus the `version` in `package.json` on
+   that commit.
 3. `publish-npm.yml` checks that the tag matches `package.json`, runs the
    tests, and publishes to npm with Trusted Publishing (OIDC, no token). It
    ignores releases whose tag does not start with `v`.
@@ -328,6 +419,7 @@ The MCP Registry entry is still published by hand: bumping
 - Docs: https://docs.keenable.ai/mcp-server
 - Site: https://keenable.ai
 - Registry: [`ai.keenable/web-search`](https://registry.modelcontextprotocol.io/v0/servers?search=ai.keenable) (Official MCP Registry)
+- Glama: [`ai.keenable/web-search`](https://glama.ai/mcp/connectors/ai.keenable/web-search)
 
 ## License
 

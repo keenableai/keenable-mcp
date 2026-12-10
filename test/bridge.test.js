@@ -25,7 +25,7 @@ function fakeRemote({ reject, rpcError } = {}) {
     let body = "";
     for await (const chunk of req) body += chunk;
     const message = JSON.parse(body);
-    seen.push({ method: message.method, httpMethod: req.method, headers: req.headers });
+    seen.push({ method: message.method, httpMethod: req.method, headers: req.headers, url: req.url });
     if (reject) {
       res.writeHead(401, { "content-type": "application/json" });
       return res.end(JSON.stringify({ error: "requires_auth", message: reject }));
@@ -138,6 +138,30 @@ test("forwards the remote's instructions, metadata, tools and tool results", asy
     const sent = remote.seen.find((r) => r.method === "tools/call").headers;
     assert.match(sent["user-agent"], /^keenable-mcp\/\S+ \(test-host\/1\.0\)$/);
     assert.equal(sent["x-api-key"], "key-123");
+  } finally {
+    bridge.stop();
+    await remote.close();
+  }
+});
+
+test("keeps the query of KEENABLE_MCP_URL, such as tools=monitors, on every request", async () => {
+  const remote = fakeRemote();
+  const port = await remote.listen();
+  const bridge = startBridge({
+    KEENABLE_MCP_URL: `http://127.0.0.1:${port}/mcp?keenable_title=npm&tools=monitors`,
+    KEENABLE_API_KEY: "key-123",
+  });
+  try {
+    await bridge.initialize();
+    assert.deepEqual((await bridge.request("tools/list")).result.tools, [REMOTE_TOOL]);
+    const { result } = await call(bridge, { query: "hello" });
+    assert.equal(result.isError, undefined);
+    assert.equal(result.content[0].text, '{"query":"hello"}');
+    assert.ok(remote.seen.some((r) => r.method === "tools/call"));
+    assert.deepEqual(
+      [...new Set(remote.seen.map((r) => r.url))],
+      ["/mcp?keenable_title=npm&tools=monitors"],
+    );
   } finally {
     bridge.stop();
     await remote.close();
