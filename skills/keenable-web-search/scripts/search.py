@@ -39,6 +39,23 @@ def split_domains(values):
     ))
 
 
+OBJECTIVE_MAX_CHARS = 1000
+
+
+def clean_objective(value):
+    if value is None:
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    if len(text) > OBJECTIVE_MAX_CHARS:
+        sys.exit(
+            f"--objective is {len(text)} characters; the limit is {OBJECTIVE_MAX_CHARS}. "
+            "Shorten it to one to three sentences."
+        )
+    return text
+
+
 def build_payload(query, **filters):
     payload = {"query": query, "mode": "pro"}
     for k in _PARAMS:
@@ -126,7 +143,7 @@ def main(argv=None):
         published_before=args.published_before,
         acquired_after=args.acquired_after,
         acquired_before=args.acquired_before,
-        objective=args.objective,
+        objective=clean_objective(args.objective),
     )
     print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else format_results(data))
 
