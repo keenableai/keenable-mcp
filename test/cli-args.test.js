@@ -48,9 +48,9 @@ test("an unknown argument exits 2 with a fix on stderr", () => {
 });
 
 test("an argument holding a key never reaches stderr", () => {
-  const secret = "keen_SENTINEL_9f3a";
-  const r = run(`--api-key=${secret}`, secret);
+  const sentinel = "sentinel-value-from-argv";
+  const r = run(`--api-key=${sentinel}`, sentinel);
   assert.equal(r.status, 2);
-  assert.ok(!r.stderr.includes(secret));
-  assert.ok(!r.stdout.includes(secret));
+  assert.ok(!r.stderr.includes(sentinel));
+  assert.ok(!r.stdout.includes(sentinel));
 });
