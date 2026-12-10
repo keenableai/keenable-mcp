@@ -58,16 +58,17 @@ Keep internal host names, private URLs, tokens, paths and personal data out of i
 `name` and `search.objective`. If leaving them out would change what the user wants
 watched, ask for a safe wording first.
 
-Pick one `idempotency_key` for this request (for example a random UUID) and keep it. A
+Pick one `idempotency_key` for this request (a unique string, such as the topic and
+today's date, or a random UUID) and keep it. A
 create that failed on a network or server error may still have created the monitor:
 retry with the same key and the same arguments within 24 hours, and the API returns that
 monitor instead of a second one. Without the key, list the monitors to check before you
 create again.
 
 ```json
-create_monitor {"search": {"query": "new model releases by xAI"}, "schedule": "live", "idempotency_key": "3f2c9a1e-xai-releases"}
-create_monitor {"search": {"query": "EU AI Act enforcement"}, "schedule": {"interval": "1d"}, "idempotency_key": "8d41b7c0-ai-act"}
-create_monitor {"search": {"query": "rate decisions"}, "schedule": {"cron": "0 9 * * *", "timezone": "Europe/London"}, "idempotency_key": "51e0aa92-rates"}
+create_monitor {"search": {"query": "new model releases by xAI"}, "schedule": "live", "idempotency_key": "xai-releases-dec-10"}
+create_monitor {"search": {"query": "EU AI Act enforcement"}, "schedule": {"interval": "1d"}, "idempotency_key": "ai-act-dec-10"}
+create_monitor {"search": {"query": "rate decisions"}, "schedule": {"cron": "0 9 * * *", "timezone": "Europe/London"}, "idempotency_key": "rates-dec-10"}
 ```
 
 `"schedule": "live"` delivers each result as it is found, `{"interval": "1d"}` makes a
@@ -120,7 +121,7 @@ https://docs.keenable.ai/products/monitors. A receiver that checks its own key c
 it in `webhook.headers` instead; the user puts the value in, not you.
 
 ```json
-create_monitor {"search": {"query": "OpenSSL CVEs"}, "webhook": {"url": "https://example.com/hook"}, "idempotency_key": "c7b2e410-openssl"}
+create_monitor {"search": {"query": "OpenSSL CVEs"}, "webhook": {"url": "https://example.com/hook"}, "idempotency_key": "openssl-dec-10"}
 ```
 
 ## 5. Test, pause, delete and restore
