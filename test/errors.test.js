@@ -50,3 +50,17 @@ test("describeError reads a JSON-RPC error envelope", () => {
     "Invalid API key. Check the API key, or remove it. (invalid_api_key) Fix: Create a key at the console. Retryable: no",
   );
 });
+
+test("describeError keeps the JSON-RPC error's own message over data.message", () => {
+  const body = {
+    jsonrpc: "2.0",
+    error: {
+      code: -32001,
+      message: "Invalid API key",
+      data: { message: "Credential lookup failed", code: "invalid_api_key" },
+    },
+    id: null,
+  };
+  const err = new Error(`Streamable HTTP error: Error POSTing to endpoint: ${JSON.stringify(body)}`);
+  assert.equal(describeError(err), "Invalid API key (invalid_api_key)");
+});
