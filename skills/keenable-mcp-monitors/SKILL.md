@@ -25,8 +25,10 @@ tell the user what is missing; don't edit their MCP config without asking. The f
 - A key is set and the tools are still missing: call `get_billing` first. If it fails,
   report that error: the server is not reachable or the key is rejected (the stdio
   wrapper lists only the three base tools when it cannot reach the server). If it
-  returns `account: null`, no key reached the server. Only when it returns an `account`
-  is Monitors likely off for the organization.
+  returns `account: null`, no key reached the server. If it returns an `account`, the
+  tool list may be from before the connection worked: ask the user to reload the server
+  or restart the client. Only when the tools are still missing after that, with no
+  `tools` parameter limiting them, is Monitors likely off for the organization.
 
 Never ask for the key in chat.
 
