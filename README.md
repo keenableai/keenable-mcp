@@ -135,7 +135,7 @@ comes from the `keenable` server:
 | `search_web_pages` | Live web search: ranked pages with title, URL, snippet and publish date | No key needed |
 | `fetch_page_content` | Reads 1-20 web pages and returns clean markdown, or only what a `prompt` asks for | No key needed (1-10 URLs per call without a key) |
 | `get_billing` | What each call costs and, with a key, your balance | No key needed |
-| [Monitor tools](#monitor-tools) | Live Monitors: standing searches that deliver new pages about a topic | An API key or a Keenable sign-in, Monitors on for your organization, and `?tools=monitors` in the URL |
+| [Monitor tools](#monitor-tools) | Live Monitors: standing searches that deliver new pages about a topic | An API key or a Keenable sign-in, and Monitors on for your organization |
 
 **When to use which:** search first to find sources, and the snippets often
 answer the question. Fetch only the few pages worth reading in full, or a URL
@@ -284,26 +284,26 @@ submitted and its status.
 ## Monitor tools
 
 The hosted server also has eight
-[Live Monitors](https://docs.keenable.ai/products/monitors) tools. They are
-opt-in: the server lists them only when the URL asks for them with the `tools`
-query parameter, the connection carries an API key (or a Keenable sign-in on a
-remote connection), and Monitors is on for your organization. Keyless
-connections, `/mcp-public` and the other URLs list only `search_web_pages`,
-`fetch_page_content` and `get_billing`.
-
-```text
-https://api.keenable.ai/mcp?tools=monitors
-```
-
-`tools=monitors` adds all eight to the three base tools. A comma-separated list
-of tool names, such as `tools=get_deliveries,list_monitors` (or the same names
-repeated: `tools=get_deliveries&tools=list_monitors`), adds only those; names
-that are not Monitors tools are ignored. The tools appear only with an API key
-or sign-in for an organization that has Live Monitors turned on. Claude Code with a key:
+[Live Monitors](https://docs.keenable.ai/products/monitors) tools. The server
+lists them next to the three base tools whenever the connection carries an API
+key (or a Keenable sign-in on a remote connection) and Monitors is on for your
+organization. Keyless connections list only `search_web_pages`,
+`fetch_page_content` and `get_billing`. Claude Code with a key:
 
 ```sh
-claude mcp add keenable --transport http "https://api.keenable.ai/mcp?tools=monitors" --scope user \
+claude mcp add keenable --transport http "https://api.keenable.ai/mcp" --scope user \
   --header "X-API-Key: YOUR_KEY"
+```
+
+To list fewer of them, name the ones you want in the `tools` query parameter,
+such as `tools=get_deliveries,list_monitors` (or the same names repeated:
+`tools=get_deliveries&tools=list_monitors`). The base tools stay listed, names
+that are not Monitors tools are ignored, and a Monitors tool left out of the
+list answers `unknown_tool`. `tools=monitors` names all eight. A read-only
+reader for a scheduled task:
+
+```text
+https://api.keenable.ai/mcp?tools=list_monitors,get_deliveries
 ```
 
 | Tool | What it does |
@@ -351,12 +351,12 @@ per 1,000 deliveries that have results (a delivery carries up to 10 results
 at that price), plus $1 per 1,000 results past the tenth in a delivery; an
 empty delivery is free. See [Pricing](https://docs.keenable.ai/pricing).
 
-The wrapper forwards these tools like the others. To get them through
-`npx @keenable/mcp`, set `KEENABLE_API_KEY` and add the parameter to the
+The wrapper forwards these tools like the others: set `KEENABLE_API_KEY` to
+get them through `npx @keenable/mcp`. To narrow them, add `tools` to the
 wrapper's URL. Quote it, since `&` ends a shell command:
 
 ```sh
-export KEENABLE_MCP_URL='https://api.keenable.ai/mcp?keenable_title=npm&tools=monitors'
+export KEENABLE_MCP_URL='https://api.keenable.ai/mcp?keenable_title=npm&tools=list_monitors,get_deliveries'
 ```
 
 Its built-in copy of the tools (used when the hosted server can't be reached)
