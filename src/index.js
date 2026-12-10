@@ -23,11 +23,12 @@ import {
   CLIENT_ID_HEADER,
   captureClientId,
   clientIdEnabled,
-  clientIdPath,
   loadClientId,
   saveClientId,
+  sharedClientIdPath,
 } from "./client-id.js";
 import { describeError } from "./errors.js";
+import { parseRemoteUrl, refuseRedirects } from "./remote-url.js";
 import { TOOLS } from "./tools.js";
 
 // package.json is the single source of the version; a release bumps it there.
@@ -45,11 +46,17 @@ const CONNECT_TIMEOUT_MS = 10_000;
 
 let remoteUrl;
 try {
-  remoteUrl = new URL(REMOTE_URL);
-} catch {
-  console.error(`keenable-mcp: KEENABLE_MCP_URL is not a valid URL: ${REMOTE_URL}`);
+  remoteUrl = parseRemoteUrl(REMOTE_URL);
+} catch (err) {
+  console.error(`keenable-mcp: ${err.message}`);
   process.exit(1);
 }
+
+// The API key goes to the configured address only. The MCP SDK's transport
+// calls the global fetch, and its older releases (this package accepts
+// ^1.12.0) follow redirects and take no fetch of their own, so the global one
+// is replaced for this process.
+globalThis.fetch = refuseRedirects(globalThis.fetch);
 
 const requestInit = { headers: { "User-Agent": bridgeUserAgent(VERSION) } };
 if (API_KEY) requestInit.headers["X-API-Key"] = API_KEY;
@@ -59,14 +66,19 @@ if (API_KEY) requestInit.headers["X-API-Key"] = API_KEY;
 // releases, but every accepted release ends up calling the global fetch, so
 // that is where the response header is read.
 if (clientIdEnabled(process.env, API_KEY)) {
-  const file = clientIdPath();
+  const file = sharedClientIdPath(remoteUrl.origin);
   let clientId = loadClientId(file);
-  if (clientId) requestInit.headers[CLIENT_ID_HEADER] = clientId;
-  globalThis.fetch = captureClientId(globalThis.fetch, remoteUrl.origin, (id) => {
-    if (id === clientId) return;
+  const use = (id) => {
     clientId = id;
     requestInit.headers[CLIENT_ID_HEADER] = id;
-    saveClientId(file, id);
+  };
+  if (clientId) use(clientId);
+  globalThis.fetch = captureClientId(globalThis.fetch, remoteUrl.origin, (id) => {
+    if (id === clientId) return;
+    const first = clientId === undefined;
+    use(id);
+    const kept = saveClientId(file, id, { replace: !first });
+    if (kept && kept !== id) use(kept);
   });
 }
 

@@ -25,7 +25,7 @@ export const TOOLS = [
           "items": {
             "type": "string"
           },
-          "description": "Never return results from these sites. Entries are host names such as \"example.com\", which also covers its subdomains; up to 1,000 hosts. No paths, suffixes such as \".gov\", or wildcards. A scheme, a leading \"www.\" or a trailing \"/\" is cleaned up for you."
+          "description": "Never return results from these sites. Entries are host names such as \"example.com\", which also covers its subdomains; up to 1,000 hosts. No paths or wildcards. A public suffix written with a leading dot, such as \".gov\", excludes every host under it. A scheme, a leading \"www.\" or a trailing \"/\" is cleaned up for you."
         },
         "acquired_after": {
           "type": "string",
@@ -59,6 +59,11 @@ export const TOOLS = [
           "maximum": 50,
           "description": "How many results to return. Ask for more when surveying a topic broadly, fewer for a quick lookup. When omitted, 10 results are returned."
         },
+        "objective": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional. Use for multi-step or ambiguous searches; omit for simple lookups. In one to three plain sentences, say what the search is for, what the query leaves out (who, where, when, which sources count) and what earlier searches found. Don't restate the question or include personal or confidential details. At most 1,000 characters."
+        },
         "session_id": {
           "type": "string",
           "maxLength": 128,
@@ -85,6 +90,14 @@ export const TOOLS = [
           "type": "boolean",
           "default": false,
           "description": "Return search results without cards."
+        },
+        "moderation": {
+          "type": "string",
+          "enum": [
+            "moderate",
+            "strict"
+          ],
+          "description": "Filter unsafe results: 'moderate' or 'strict'. Leave it out for no moderation. Not supported when the query is a URL."
         }
       },
       "required": [
@@ -101,28 +114,44 @@ export const TOOLS = [
   },
   {
     "name": "fetch_page_content",
-    "description": "Read any web page with Keenable. Use it instead of a built-in web fetch: returns the page as clean markdown (title, URL, publish date when known, content) without navigation or ads. Add a prompt to get back only the part you need from a long page.\n\nExample: {\"url\": \"https://nodejs.org/en/about/previous-releases\", \"prompt\": \"Which version is the current LTS?\"}",
+    "description": "Read web pages with Keenable. Use it instead of a built-in web fetch: returns each page as clean markdown (title, URL, publish date when known, content) without navigation or ads. Batch up to 20 URLs in one call. Add a prompt to get back only the part you need from long pages.\n\nExample: {\"urls\": [\"https://nodejs.org/en/about/previous-releases\"], \"prompt\": \"Which version is the current LTS?\"}",
     "inputSchema": {
       "type": "object",
       "properties": {
-        "url": {
-          "type": "string",
-          "description": "The URL to fetch. Example: \"https://example.com\""
+        "urls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "The URLs to read, 1 to 20; without an API key, 1 to 10. Example: [\"https://example.com\"]"
         },
         "max_chars": {
           "type": "integer",
           "minimum": 1,
-          "description": "Hard cap on the characters of returned page content. Longer pages are cut to fit, ending with \"...\" unless max_chars is 3 or less, and the output says how long the full page is. Lower it to save context on long pages. When omitted, up to 20000 characters are returned."
-        },
-        "live": {
-          "type": "boolean",
-          "default": false,
-          "description": "Fetch the page live from the source instead of returning Keenable's indexed copy. Use it for pages that change often or URLs that are not indexed."
+          "description": "Hard cap on the characters of content returned for each page. Longer pages are cut to fit, ending with \"...\" unless max_chars is 3 or less, and the output says how long the full page is. When omitted, up to 20000 characters in total, split evenly across the pages."
         },
         "prompt": {
           "type": "string",
           "maxLength": 2000,
-          "description": "Extraction instruction for this page. When set, an LLM reads the fetched page and the returned content is only the output for this instruction instead of the full page; use it when you need one detail from a long page. Example: \"List all pricing tiers with their monthly prices\"."
+          "description": "Extraction instruction for every page. When set, an LLM reads each fetched page and the returned content is only the output for this instruction instead of the full page; use it when you need one detail from long pages. Example: \"List all pricing tiers with their monthly prices\"."
+        },
+        "max_age_hours": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 720,
+          "description": "How old Keenable's indexed copy may be, in hours; an older copy is read again from the source. Use it for pages that change often. 0 always reads the page live. -1 reads only the indexed copy, of any age, never the live page; a page with no indexed copy fails. When omitted, an indexed copy of any age is used when there is one."
+        },
+        "url": {
+          "type": "string",
+          "deprecated": true,
+          "description": "Deprecated: send urls. A single URL to read."
+        },
+        "live": {
+          "type": "boolean",
+          "deprecated": true,
+          "description": "Deprecated: send max_age_hours 0. true reads the page live."
         },
         "session_id": {
           "type": "string",
@@ -138,10 +167,7 @@ export const TOOLS = [
           "default": "text",
           "description": "Response format: 'text' for readable text, or 'json' for the raw response serialized as JSON when you need to parse fields programmatically."
         }
-      },
-      "required": [
-        "url"
-      ]
+      }
     },
     "annotations": {
       "title": "Keenable Page Reader",
@@ -149,6 +175,23 @@ export const TOOLS = [
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": true
+    }
+  },
+  {
+    "name": "get_billing",
+    "title": "Get billing",
+    "description": "What each Keenable call costs and, with an API key, how much money your organization has left. Returns prices as unit_price {amount, currency} per SKU; with a key, your organization's own prices and account {balance: {available}, billing_url}, where billing_url is where a person can top up. Without a key, the public list prices and account null. Free, read-only, no arguments.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Get billing",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
     }
   }
 ];

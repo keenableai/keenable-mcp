@@ -30,7 +30,7 @@ function fakeRemote({ reject, rpcError, issue } = {}) {
     let body = "";
     for await (const chunk of req) body += chunk;
     const message = JSON.parse(body);
-    seen.push({ method: message.method, headers: req.headers });
+    seen.push({ method: message.method, httpMethod: req.method, headers: req.headers, url: req.url });
     if (reject) {
       res.writeHead(401, { "content-type": "application/json" });
       return res.end(JSON.stringify({ error: "requires_auth", message: reject }));
@@ -154,9 +154,34 @@ test("forwards the remote's instructions, metadata, tools and tool results", asy
     assert.equal(result.isError, undefined);
     assert.equal(result.content[0].text, '{"query":"hello"}');
 
+    assert.deepEqual([...new Set(remote.seen.map((r) => r.httpMethod))], ["POST"]);
     const sent = remote.seen.find((r) => r.method === "tools/call").headers;
     assert.match(sent["user-agent"], /^keenable-mcp\/\S+ \(test-host\/1\.0\)$/);
     assert.equal(sent["x-api-key"], "key-123");
+  } finally {
+    bridge.stop();
+    await remote.close();
+  }
+});
+
+test("keeps the query of KEENABLE_MCP_URL, such as tools=monitors, on every request", async () => {
+  const remote = fakeRemote();
+  const port = await remote.listen();
+  const bridge = startBridge({
+    KEENABLE_MCP_URL: `http://127.0.0.1:${port}/mcp?keenable_title=npm&tools=monitors`,
+    KEENABLE_API_KEY: "key-123",
+  });
+  try {
+    await bridge.initialize();
+    assert.deepEqual((await bridge.request("tools/list")).result.tools, [REMOTE_TOOL]);
+    const { result } = await call(bridge, { query: "hello" });
+    assert.equal(result.isError, undefined);
+    assert.equal(result.content[0].text, '{"query":"hello"}');
+    assert.ok(remote.seen.some((r) => r.method === "tools/call"));
+    assert.deepEqual(
+      [...new Set(remote.seen.map((r) => r.url))],
+      ["/mcp?keenable_title=npm&tools=monitors"],
+    );
   } finally {
     bridge.stop();
     await remote.close();
@@ -240,17 +265,89 @@ test("a handshake that never answers is given up on, and the next call starts a 
   }
 });
 
+for (const [name, key] of [["empty", ""], ["whitespace-only", " \t\n"]]) {
+  test(`an ${name} KEENABLE_API_KEY sends no X-API-Key header`, async () => {
+    const remote = fakeRemote();
+    const port = await remote.listen();
+    const bridge = startBridge({ KEENABLE_MCP_URL: `http://127.0.0.1:${port}/mcp`, KEENABLE_API_KEY: key });
+    try {
+      await bridge.initialize();
+      assert.equal((await call(bridge, { query: "hello" })).result.isError, undefined);
+      assert.ok(remote.seen.some((r) => r.method === "tools/call"));
+      for (const { headers } of remote.seen) assert.equal("x-api-key" in headers, false);
+    } finally {
+      bridge.stop();
+      await remote.close();
+    }
+  });
+}
+
+for (const status of [301, 302, 303, 307, 308]) {
+  test(`a ${status} redirect is refused and the API key is not sent on`, async () => {
+    const target = fakeRemote();
+    const targetPort = await target.listen();
+    const methods = [];
+    const redirector = createServer((req, res) => {
+      methods.push(req.method);
+      req.resume();
+      // Another origin (a different port and host name), and the same origin.
+      const location = req.url === "/same" ? "/mcp" : `http://key-123.localhost:${targetPort}/mcp?token=hidden`;
+      res.writeHead(status, { location }).end();
+    });
+    redirector.listen(0, "127.0.0.1");
+    await once(redirector, "listening");
+    const { port } = redirector.address();
+    try {
+      for (const path of ["/mcp", "/same"]) {
+        const bridge = startBridge({ KEENABLE_MCP_URL: `http://127.0.0.1:${port}${path}`, KEENABLE_API_KEY: "key-123" });
+        try {
+          await bridge.initialize();
+          const { result } = await call(bridge, { query: "hello" });
+          assert.equal(result.isError, true);
+          assert.equal(
+            result.content[0].text,
+            `Keenable request failed: the server answered with a redirect (${status}), ` +
+              "which was not followed; set KEENABLE_MCP_URL to the server's final address",
+          );
+          assert.match(bridge.stderr(), /could not connect to .*answered with a redirect/);
+          assert.doesNotMatch(bridge.stderr() + result.content[0].text, /hidden|key-123/);
+        } finally {
+          bridge.stop();
+        }
+      }
+      assert.deepEqual(target.seen, []);
+      assert.deepEqual([...new Set(methods)], ["POST"]);
+    } finally {
+      redirector.closeAllConnections?.();
+      redirector.close();
+      await target.close();
+    }
+  });
+}
+
 test("an invalid KEENABLE_MCP_URL exits with a one-line explanation", async () => {
-  const bridge = startBridge({ KEENABLE_MCP_URL: "not a url" });
-  const [code] = await bridge.exited;
-  assert.equal(code, 1);
-  assert.equal(bridge.stderr().trim(), "keenable-mcp: KEENABLE_MCP_URL is not a valid URL: not a url");
+  const cases = {
+    "not a url":
+      "KEENABLE_MCP_URL is not a valid URL. Set it to an https:// URL, or unset it to use the hosted Keenable server.",
+    "http://example.com/mcp?token=hidden":
+      "KEENABLE_MCP_URL must use https, got http://example.com (plain http is allowed only for localhost, " +
+      "127.0.0.1 and [::1]). Set it to an https:// URL, or unset it to use the hosted Keenable server.",
+    "https://user:hidden@example.com/mcp":
+      "KEENABLE_MCP_URL must not contain a user or password (host: example.com). " +
+      "Remove them and pass the key in KEENABLE_API_KEY.",
+  };
+  for (const [value, message] of Object.entries(cases)) {
+    const bridge = startBridge({ KEENABLE_MCP_URL: value });
+    const [code] = await bridge.exited;
+    assert.equal(code, 1);
+    assert.equal(bridge.stderr().trim(), `keenable-mcp: ${message}`);
+  }
 });
 
 // What each request the fake remote saw carried as its client ID.
 const clientIds = (remote) => remote.seen.map((r) => r.headers["x-keenable-client"]);
 
-test("keyless: an ID the server issues is sent on later requests and saved", async () => {
+test("keyless: an ID the server issues is sent on later requests", async () => {
   const remote = fakeRemote({ issue: "issued-1.A_b" });
   const port = await remote.listen();
   const dir = configDir();
@@ -262,12 +359,6 @@ test("keyless: an ID the server issues is sent on later requests and saved", asy
     assert.equal(ids[0], undefined);
     assert.equal(ids.at(-1), "issued-1.A_b");
     assert.equal(remote.seen.at(-1).method, "tools/call");
-    assert.equal(readFileSync(clientIdFile(dir), "utf8"), "issued-1.A_b\n");
-    if (process.platform !== "win32") {
-      assert.equal(statSync(clientIdFile(dir)).mode & 0o777, 0o600);
-      assert.equal(statSync(path.dirname(clientIdFile(dir))).mode & 0o777, 0o700);
-    }
-    assert.deepEqual(readdirSync(path.dirname(clientIdFile(dir))), ["client-id"]);
     assert.equal(bridge.stderr(), "");
   } finally {
     bridge.stop();
@@ -275,39 +366,28 @@ test("keyless: an ID the server issues is sent on later requests and saved", asy
   }
 });
 
-test("keyless: a stored ID is sent from the first request", async () => {
-  const remote = fakeRemote();
+// The fake remote is not the hosted server, so the shared file is not for it.
+test("keyless: another server neither gets the stored ID nor has its ID saved", async () => {
+  const remote = fakeRemote({ issue: "from-elsewhere" });
   const port = await remote.listen();
   const dir = configDir();
+  const fresh = configDir();
   mkdirSync(path.dirname(clientIdFile(dir)), { recursive: true });
-  writeFileSync(clientIdFile(dir), "  stored-id\n");
-  const bridge = startBridge({ KEENABLE_MCP_URL: `http://127.0.0.1:${port}/mcp`, XDG_CONFIG_HOME: dir });
+  writeFileSync(clientIdFile(dir), "stored-id\n");
+  const url = `http://127.0.0.1:${port}/mcp`;
+  const stored = startBridge({ KEENABLE_MCP_URL: url, XDG_CONFIG_HOME: dir });
+  const empty = startBridge({ KEENABLE_MCP_URL: url, XDG_CONFIG_HOME: fresh });
   try {
-    await bridge.initialize();
-    await call(bridge, { query: "hello" });
-    assert.ok(remote.seen.length >= 3);
-    assert.deepEqual([...new Set(clientIds(remote))], ["stored-id"]);
-    assert.equal(readFileSync(clientIdFile(dir), "utf8"), "  stored-id\n");
+    for (const bridge of [stored, empty]) {
+      await bridge.initialize();
+      await call(bridge, { query: "hello" });
+    }
+    assert.deepEqual([...new Set(clientIds(remote))], [undefined, "from-elsewhere"]);
+    assert.equal(readFileSync(clientIdFile(dir), "utf8"), "stored-id\n");
+    assert.equal(existsSync(path.join(fresh, "keenable")), false);
   } finally {
-    bridge.stop();
-    await remote.close();
-  }
-});
-
-test("keyless: an ID that cannot be saved is still used for the session", async () => {
-  const remote = fakeRemote({ issue: "memory-only" });
-  const port = await remote.listen();
-  const dir = configDir();
-  // A file where the directory should be: every write under it fails.
-  writeFileSync(path.join(dir, "keenable"), "");
-  const bridge = startBridge({ KEENABLE_MCP_URL: `http://127.0.0.1:${port}/mcp`, XDG_CONFIG_HOME: dir });
-  try {
-    await bridge.initialize();
-    assert.equal((await call(bridge, { query: "hello" })).result.content[0].text, '{"query":"hello"}');
-    assert.equal(clientIds(remote).at(-1), "memory-only");
-    assert.equal(bridge.stderr(), "");
-  } finally {
-    bridge.stop();
+    stored.stop();
+    empty.stop();
     await remote.close();
   }
 });

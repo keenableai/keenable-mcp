@@ -10,6 +10,8 @@ import {
   clientIdPath,
   loadClientId,
   saveClientId,
+  SHARED_ORIGIN,
+  sharedClientIdPath,
   validClientId,
 } from "../src/client-id.js";
 
@@ -60,6 +62,15 @@ test("names no file when the home directory is unknown", () => {
   assert.equal(clientIdPath({ XDG_CONFIG_HOME: "/x" }, "linux", ""), "/x/keenable/client-id");
 });
 
+test("names the shared file only for the hosted server", () => {
+  assert.equal(SHARED_ORIGIN, "https://api.keenable.ai");
+  assert.equal(new URL("https://api.keenable.ai/mcp?keenable_title=npm").origin, SHARED_ORIGIN);
+  assert.equal(sharedClientIdPath(SHARED_ORIGIN, {}, "linux", "/home/u"), "/home/u/.config/keenable/client-id");
+  for (const origin of ["http://127.0.0.1:8080", "https://staging.keenable.ai", "https://api.keenable.ai:8443", "http://api.keenable.ai"]) {
+    assert.equal(sharedClientIdPath(origin, {}, "linux", "/home/u"), undefined, origin);
+  }
+});
+
 test("loads a trimmed valid token and nothing else", (t) => {
   const dir = tempDir(t);
   const file = path.join(dir, "client-id");
@@ -77,9 +88,9 @@ test("loads a trimmed valid token and nothing else", (t) => {
 test("saves atomically with private modes and replaces the old value", (t) => {
   const dir = tempDir(t);
   const file = path.join(dir, "cfg", "keenable", "client-id");
-  assert.equal(saveClientId(file, "first"), true);
+  assert.equal(saveClientId(file, "first"), "first");
   assert.equal(readFileSync(file, "utf8"), "first\n");
-  assert.equal(saveClientId(file, "second"), true);
+  assert.equal(saveClientId(file, "second"), "second");
   assert.equal(loadClientId(file), "second");
   assert.deepEqual(readdirSync(path.dirname(file)), ["client-id"]);
   if (process.platform !== "win32") {
@@ -88,20 +99,35 @@ test("saves atomically with private modes and replaces the old value", (t) => {
   }
 });
 
-test("a failed save reports false, throws nothing and leaves no temp file", (t) => {
+test("a first save keeps an ID another process saved first", (t) => {
   const dir = tempDir(t);
-  assert.equal(saveClientId(undefined, "tok"), false);
-  assert.equal(saveClientId(path.join(dir, "client-id"), "bad token"), false);
+  const file = path.join(dir, "keenable", "client-id");
+  assert.equal(saveClientId(file, "first", { replace: false }), "first");
+  assert.equal(saveClientId(file, "second", { replace: false }), "first");
+  assert.equal(readFileSync(file, "utf8"), "first\n");
+  assert.deepEqual(readdirSync(path.dirname(file)), ["client-id"]);
+  if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
+
+  writeFileSync(file, "not valid\n");
+  assert.equal(saveClientId(file, "third", { replace: false }), "third");
+  assert.equal(readFileSync(file, "utf8"), "third\n");
+  assert.deepEqual(readdirSync(path.dirname(file)), ["client-id"]);
+});
+
+test("a failed save reports undefined, throws nothing and leaves no temp file", (t) => {
+  const dir = tempDir(t);
+  assert.equal(saveClientId(undefined, "tok"), undefined);
+  assert.equal(saveClientId(path.join(dir, "client-id"), "bad token"), undefined);
   assert.deepEqual(readdirSync(dir), []);
 
   // The parent is a file, so the directory cannot be created.
   writeFileSync(path.join(dir, "blocker"), "");
-  assert.equal(saveClientId(path.join(dir, "blocker", "keenable", "client-id"), "tok"), false);
+  assert.equal(saveClientId(path.join(dir, "blocker", "keenable", "client-id"), "tok"), undefined);
 
   // The target is a directory, so the rename fails after the temp file exists.
   const target = path.join(dir, "keenable", "client-id");
   mkdirSync(path.join(target, "child"), { recursive: true });
-  assert.equal(saveClientId(target, "tok"), false);
+  assert.equal(saveClientId(target, "tok"), undefined);
   assert.deepEqual(readdirSync(path.dirname(target)), ["client-id"]);
 });
 
@@ -113,8 +139,8 @@ test("a read-only directory is not written to", { skip: process.platform === "wi
       chmodSync(dir, 0o700);
     } catch {}
   });
-  assert.equal(saveClientId(path.join(dir, "client-id"), "tok"), false);
-  assert.equal(saveClientId(path.join(dir, "keenable", "client-id"), "tok"), false);
+  assert.equal(saveClientId(path.join(dir, "client-id"), "tok"), undefined);
+  assert.equal(saveClientId(path.join(dir, "keenable", "client-id"), "tok"), undefined);
 });
 
 test("captures a valid ID from the remote's responses only", async () => {
