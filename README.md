@@ -128,6 +128,11 @@ comes from the `keenable` server:
 - "Use fetch_page_content to read https://docs.keenable.ai/mcp-server and tell me which URL Codex should use."
 - "Use search_web_pages to find three recent articles on grid-scale battery storage, excluding pinterest.com and quora.com."
 
+For full builds, such as a research loop, a fact check with citations or a
+news monitor posting to Slack, see the
+[cookbook](https://docs.keenable.ai/cookbook): each recipe has a prompt to
+paste into your agent.
+
 ## Tools
 
 | Tool | What it does | Access |
@@ -415,6 +420,7 @@ The MCP Registry entry is still published by hand: bumping
 ## Links
 
 - Docs: https://docs.keenable.ai/mcp-server
+- Cookbook (recipes and guides): https://docs.keenable.ai/cookbook
 - Site: https://keenable.ai
 - Registry: [`ai.keenable/web-search`](https://registry.modelcontextprotocol.io/v0/servers?search=ai.keenable) (Official MCP Registry)
 - Glama: [`ai.keenable/web-search`](https://glama.ai/mcp/connectors/ai.keenable/web-search)
