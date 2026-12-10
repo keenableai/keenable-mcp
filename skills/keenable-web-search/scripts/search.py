@@ -109,8 +109,8 @@ def parse_args(argv=None):
     p.add_argument(
         "--objective",
         help="What the search is for, in one to three plain sentences: the goal "
-        "behind the query and what the query leaves out. Pass it whenever the search "
-        "serves a larger task or the query alone is ambiguous. At most 1,000 characters.",
+        "behind the query and what the query leaves out. Use it for multi-step or "
+        "ambiguous searches; omit it for simple lookups. At most 1,000 characters.",
     )
     p.add_argument("-j", "--json", action="store_true", help="Output raw JSON")
     return p.parse_args(argv)
