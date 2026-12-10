@@ -25,6 +25,8 @@ Each result has a title, URL, snippets, and the publish and acquired dates when 
   changes", not "zod 4".
 - Split a question with several parts into separate searches.
 - Narrow with parameters, not query words.
+- Keenable stores queries. Keep tokens, internal host names, private URLs, local paths
+  and personal data out of `query`.
 
 ## Always pass objective
 

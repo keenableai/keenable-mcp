@@ -13,6 +13,14 @@ fetch_page_content {urls (1-20), prompt?, max_chars?, max_age_hours? (-1 to 720)
     session_id?, output_format? (text|json)}
 ```
 
+## Before you fetch
+
+Keenable stores the URLs and prompts it receives. Check `urls` and `prompt` for
+secrets and private data first: tokens, signed or presigned URLs, session ids in query
+strings, internal host names and personal data. Remove what you can. If the URL does not
+work without its signature or token, don't fetch it: ask the user for a public URL or
+for the page content instead.
+
 ## One URL or several
 
 - One URL returns the page: title, URL, publish date when known, and the content.

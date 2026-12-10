@@ -22,7 +22,11 @@ tell the user what is missing; don't edit their MCP config without asking. The f
 - A `tools` parameter in the URL that names only some tools: the other ones are not
   listed, and calling them returns `unknown_tool`. The user drops the parameter or sets
   `tools=monitors`, and restarts the client.
-- A key is set and the tools are still missing: Monitors is off for the organization.
+- A key is set and the tools are still missing: call `get_billing` first. If it fails,
+  report that error: the server is not reachable or the key is rejected (the stdio
+  wrapper lists only the three base tools when it cannot reach the server). If it
+  returns `account: null`, no key reached the server. Only when it returns an `account`
+  is Monitors likely off for the organization.
 
 Never ask for the key in chat.
 
@@ -31,8 +35,9 @@ Never ask for the key in chat.
 Before you create one, read every page of the list. Compare only active monitors with
 the request, on every setting that decides what the user gets: the topic
 (`search.query`), `search.objective`, `search.exclude_domains`, `search.moderation`,
-`min_importance`, `max_results`, the schedule and the delivery destination. Reuse one
-only when all of them fit. When a monitor is close but differs, tell the user how, and
+`min_importance`, `max_results`, `snippet_max_length`, `deduplicate`, the schedule and
+the delivery destination. When the list answer leaves a setting out, read it with
+`get_monitor`. Reuse one only when all of them fit. When a monitor is close but differs, tell the user how, and
 ask whether to use it as it is or to create a separate one; don't change it, since it
 belongs to the whole organization.
 
@@ -94,9 +99,12 @@ its own `reader` name. Deliveries are kept for ten days. Process each one:
 2. **Read the whole delivery.** Show titles and links. While the delivery has a
    `next_cursor`, call `get_deliveries` with its `monitor_id` and that `cursor` until
    there is none.
-3. **Keep reading.** When the answer says there are more deliveries, call again at once
-   until there are none. Do not wait for the next scheduled read: the backlog expires
-   after ten days.
+3. **Keep reading.** When the answer says there are more deliveries, read on at once:
+   the backlog expires after ten days, so don't wait for the next scheduled read. A
+   normal read (no `after`, no `peek`) moves the reader's place, so call it again
+   unchanged. A `peek` or `after` read does not move it: repeating it returns the same
+   page. To preview more without marking anything read, call again with `after` set to
+   the last delivery id you got.
 
 ## 4. Future updates
 

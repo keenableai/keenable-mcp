@@ -259,16 +259,24 @@ Each store has its own listing, and each one tags its traffic with its own
 | Cursor | [`listings/cursor`](listings/cursor) via [`.cursor-plugin/marketplace.json`](.cursor-plugin/marketplace.json) | From the Cursor marketplace or cursor.directory once listed |
 | Cline MCP Marketplace | [`llms-install.md`](llms-install.md) | From Cline's MCP Marketplace once listed |
 | skills.sh | [`skills/keenable-web-search`](skills/keenable-web-search) | `npx skills add keenableai/keenable-mcp --skill keenable-web-search` |
-| skills.sh (MCP skills) | [`skills/keenable-mcp*`](skills) | `npx skills add keenableai/keenable-mcp --skill keenable-mcp` (and `-search`, `-fetch`, `-research`, `-docs-lookup`, `-monitors`) |
+| skills.sh (MCP skills) | [`skills/keenable-mcp*`](skills) | All six, as below |
+| Official MCP Registry | [`server.json`](server.json) | [`ai.keenable/web-search`](https://registry.modelcontextprotocol.io/v0/servers?search=ai.keenable) |
 
 The `keenable-mcp*` skills teach an agent to use this server's tools: when to
 search or fetch, how to write `objective`, multi-source research with a cited
 report, docs lookup before writing code, and Live Monitors. They mirror the
 [CLI skills](https://github.com/keenableai/keenable-cli/tree/main/skills) one
-for one, with MCP tool calls in place of `keenable` commands. The
-`keenable-web-search` skill is separate: it runs a bundled script and needs no
-MCP server.
-| Official MCP Registry | [`server.json`](server.json) | [`ai.keenable/web-search`](https://registry.modelcontextprotocol.io/v0/servers?search=ai.keenable) |
+for one, with MCP tool calls in place of `keenable` commands. The router
+(`keenable-mcp`) points to the other five, so install them together:
+
+```sh
+npx skills add keenableai/keenable-mcp --skill keenable-mcp --skill keenable-mcp-search \
+  --skill keenable-mcp-fetch --skill keenable-mcp-research \
+  --skill keenable-mcp-docs-lookup --skill keenable-mcp-monitors
+```
+
+To install one skill, pass only its name. The `keenable-web-search` skill is
+separate: it runs a bundled script and needs no MCP server.
 
 [`listings/SUBMISSION.md`](listings/SUBMISSION.md) tracks where each listing is
 submitted and its status.
