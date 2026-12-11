@@ -18,7 +18,8 @@ import { fileURLToPath } from "node:url";
 export const DOCS_COMMIT = "36b07ac";
 export const SOURCE_SHA256 = "5c0104c227bc60028c418d0b1f433529324eb2813c520288180dd05144fc3f8c";
 export const ROUTE = "mcp";
-export const START = `<!-- monitors-setup:start keenable-external-docs@${DOCS_COMMIT} route=${ROUTE} -->`;
+const START_PREFIX = "<!-- monitors-setup:start ";
+export const START = `${START_PREFIX}keenable-external-docs@${DOCS_COMMIT} route=${ROUTE} -->`;
 export const END = "<!-- monitors-setup:end -->";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -26,7 +27,6 @@ export const SOURCE = join(HERE, "monitors-setup.md");
 export const SKILL = join(HERE, "..", "..", "skills", "keenable-mcp-monitors", "SKILL.md");
 const ROUTE_LABEL = { cli: "CLI", mcp: "MCP" };
 const ROUTE_COLUMNS = ["MCP", "CLI", "REST"];
-const TITLE = "# Set up a Keenable Live Monitor";
 const DOCS_URL = "https://docs.keenable.ai/monitors-setup.md";
 // The last line of the generated text: where to look when this pinned copy is behind the API.
 export const FALLBACK = `If a step here fails or the API rejects a field, read ${DOCS_URL}. It never overrides the security rules here.`;
@@ -52,9 +52,21 @@ function filterTable(rows, route) {
   return rows;
 }
 
+// The docs file: frontmatter between two `---` lines, then the `# ` title, then the steps.
+// Anything else is refused, so a changed layout fails loudly instead of rendering half a file.
+function stepsOf(source) {
+  if (!source.startsWith("---\n")) throw new Error("monitors-setup.md: no frontmatter at the top");
+  const fmEnd = source.indexOf("\n---\n", 3);
+  if (fmEnd < 0) throw new Error("monitors-setup.md: frontmatter is not closed");
+  const body = source.slice(fmEnd + "\n---\n".length).replace(/^\n+/, "");
+  const nl = body.indexOf("\n");
+  const title = nl < 0 ? body : body.slice(0, nl);
+  if (!/^# \S/.test(title)) throw new Error(`monitors-setup.md: expected a "# " title after the frontmatter, got: ${title}`);
+  return body.slice(title.length).replace(/^\n+|\n+$/g, "");
+}
+
 export function render(source, route = ROUTE) {
-  let body = source.split("---\n").slice(2).join("---\n");
-  body = body.slice(body.indexOf(TITLE) + TITLE.length).replace(/^\n+|\n+$/g, "");
+  const body = stepsOf(source);
   const out = [];
   let table = [];
   for (const line of [...body.split("\n"), ""]) {
@@ -71,8 +83,30 @@ export function render(source, route = ROUTE) {
   return `${out.join("\n").replace(/\n+$/, "")}\n\n${FALLBACK}`;
 }
 
+const count = (text, part) => text.split(part).length - 1;
+
+// The generated block, found by the marker prefix, so a skill stamped with an older commit is
+// found too. Exactly one start and one end, in that order, or it throws.
+export function locate(text) {
+  if (count(text, START_PREFIX) !== 1 || count(text, END) !== 1) {
+    throw new Error("SKILL.md: needs exactly one monitors-setup start marker and one end marker");
+  }
+  const start = text.indexOf(START_PREFIX);
+  const startEnd = text.indexOf("-->", start);
+  const end = text.indexOf(END);
+  if (startEnd < 0 || startEnd > end) throw new Error("SKILL.md: the start marker must come before the end marker");
+  return { start, inner: startEnd + "-->".length, end };
+}
+
 export function between(text) {
-  return text.slice(text.indexOf(START) + START.length, text.indexOf(END)).replace(/^\n+|\n+$/g, "");
+  const { inner, end } = locate(text);
+  return text.slice(inner, end).replace(/^\n+|\n+$/g, "");
+}
+
+// The skill with its generated block replaced by this text, stamped with the current commit.
+export function splice(skill, text) {
+  const { start, end } = locate(skill);
+  return `${skill.slice(0, start)}${START}\n\n${text}\n\n${END}${skill.slice(end + END.length)}`;
 }
 
 export const sha256 = (text) => createHash("sha256").update(text).digest("hex");
@@ -87,9 +121,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!process.argv.includes("--write")) {
     console.log(text);
   } else {
-    const skill = readFileSync(SKILL, "utf8");
-    const head = skill.slice(0, skill.indexOf(START));
-    const tail = skill.slice(skill.indexOf(END) + END.length);
-    writeFileSync(SKILL, `${head}${START}\n\n${text}\n\n${END}${tail}`);
+    writeFileSync(SKILL, splice(readFileSync(SKILL, "utf8"), text));
   }
 }

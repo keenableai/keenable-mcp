@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { between, DOCS_COMMIT, END, FALLBACK, render, sha256, SKILL, SOURCE, SOURCE_SHA256, START } from "../scripts/skill-docs/render.mjs";
+import { between, DOCS_COMMIT, END, FALLBACK, render, sha256, SKILL, SOURCE, SOURCE_SHA256, splice, START } from "../scripts/skill-docs/render.mjs";
 
 const source = readFileSync(SOURCE, "utf8");
 const skill = readFileSync(SKILL, "utf8");
@@ -31,6 +31,22 @@ test("the skill keeps its own frontmatter and drops what the docs replaced", () 
   const own = skill.replace(between(skill), "");
   assert.ok(own.includes("## Tools missing or rejected"));
   for (const gone of ["cannot push messages into a chat", "every ten minutes", "`webhook.headers` instead"]) {
-    assert.ok(!skill.includes(gone), gone);
+    assert.ok(!own.includes(gone), gone);
   }
+});
+
+test("--write replaces a block stamped with an older docs commit, keeping the text around it", () => {
+  const old = "---\nname: x\n---\nabove\n<!-- monitors-setup:start keenable-external-docs@0000000 route=mcp -->\n\nold steps\n\n<!-- monitors-setup:end -->\nbelow\n";
+  const out = splice(old, "new steps");
+  assert.equal(out, `---\nname: x\n---\nabove\n${START}\n\nnew steps\n\n${END}\nbelow\n`);
+  assert.equal(between(out), "new steps");
+  assert.throws(() => splice(`${old}${START}\n${END}\n`, "x"), /exactly one/);
+  assert.throws(() => splice("no markers here", "x"), /exactly one/);
+});
+
+test("render strips any title after the frontmatter and refuses a file without one", () => {
+  const renamed = source.replace(/^# .*$/m, "# A renamed title");
+  assert.equal(render(renamed), render(source));
+  assert.throws(() => render(source.replace(/^# .*\n/m, "")), /title/);
+  assert.throws(() => render(source.replace(/^---\n/, "")), /frontmatter/);
 });
