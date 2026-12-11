@@ -19,6 +19,14 @@ import {
 import { createRequire } from "node:module";
 import { serverInfo } from "./metadata.js";
 import { bridgeUserAgent } from "./client-agent.js";
+import {
+  CLIENT_ID_HEADER,
+  captureClientId,
+  clientIdEnabled,
+  loadClientId,
+  saveClientId,
+  sharedClientIdPath,
+} from "./client-id.js";
 import { describeError } from "./errors.js";
 import { parseRemoteUrl, refuseRedirects } from "./remote-url.js";
 import { TOOLS } from "./tools.js";
@@ -52,6 +60,27 @@ globalThis.fetch = refuseRedirects(globalThis.fetch);
 
 const requestInit = { headers: { "User-Agent": bridgeUserAgent(VERSION) } };
 if (API_KEY) requestInit.headers["X-API-Key"] = API_KEY;
+
+// Keyless calls carry the anonymous client ID the hosted server issued (see
+// client-id.js). The transport takes a `fetch` option only in newer SDK
+// releases, but every accepted release ends up calling the global fetch, so
+// that is where the response header is read.
+if (clientIdEnabled(process.env, API_KEY)) {
+  const file = sharedClientIdPath(remoteUrl.origin);
+  let clientId = loadClientId(file);
+  const use = (id) => {
+    clientId = id;
+    requestInit.headers[CLIENT_ID_HEADER] = id;
+  };
+  if (clientId) use(clientId);
+  globalThis.fetch = captureClientId(globalThis.fetch, remoteUrl.origin, (id) => {
+    if (id === clientId) return;
+    const first = clientId === undefined;
+    use(id);
+    const kept = saveClientId(file, id, { replace: !first });
+    if (kept && kept !== id) use(kept);
+  });
+}
 
 // One shared connection to the hosted server. A failed attempt is forgotten,
 // so the next request tries again: a laptop that was offline when the host
