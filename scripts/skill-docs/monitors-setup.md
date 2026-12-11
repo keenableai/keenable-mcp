@@ -25,7 +25,7 @@ Send one short line at each step, so the user never waits in silence:
 3. Right after: "Your Keenable monitor is live. First results usually arrive within about a minute."
 4. The first results, in the format below. Say in a few words that this first batch is what is already out there, and new pages will follow as they appear.
 
-- No monitor ids, schedules, routes, polling details or prices unless the user asks.
+- No monitor ids, schedules, routes, polling details or prices unless the user asks. Never ask the user to approve the cost before creating: deliveries draw on the free monthly allowance first. If asked, link https://docs.keenable.ai/pricing.md.
 - Results always look the same, unless the user asked for another format:
 
 ```text
@@ -45,6 +45,7 @@ New on [topic]:
 
 - Never sign up or approve a sign-in for the user.
 - Never print a key or a webhook secret into the chat. Write secrets straight to a file or secret store.
+- On the key route, never write the key value into a config file or a command line. Set the `X-API-Key` header with the client's reference to `KEENABLE_API_KEY`: Claude Code `--header 'X-API-Key: ${KEENABLE_API_KEY}'` in single quotes, Codex `env_http_headers = { "X-API-Key" = "KEENABLE_API_KEY" }`, Cursor and VS Code `${env:KEENABLE_API_KEY}`.
 - Ask before you install software or edit the user's MCP config.
 - Write to the user in their language, in short lines. No ids, keys, routes or other internals unless they ask.
 - Stay on the route that passed the check below. A sign-in over MCP does not sign in your shell, and the other way round.
@@ -64,12 +65,12 @@ Search and fetch work without it. Live Monitors and your own rate limits need a 
 
 | The check returns | It means | Do this |
 |---|---|---|
-| The monitor, or a list | This route can read | Check it also has what you need next: create, read deliveries. Take a missing operation from another route only if that route reads the same monitor id, so both are one organization; else ask. An empty list proves no organization |
+| The monitor, or a list | This route can read | Check it also has what you need next: create, read deliveries. Take a missing operation from another route only if that route reads the same monitor id, so both are one organization, and no `tools` list left that operation out on purpose; else ask. An empty list proves no organization |
 | `401`, or CLI exit code 3 with `type: authentication_error` | No valid credential on this route | Steps 2 to 4. If `KEENABLE_API_KEY` or `--api-key` is set, the CLI keeps sending that key: say it was rejected. MCP sign-in (step 2) and device login over REST (step 3) still work |
 | `403` `monitors_not_enabled`, also as CLI exit code 3 | Monitors is off for this organization | Stop and tell the user. Another sign-in does not fix it |
 | MCP answers search, but lists no Monitors tools | Keyless, a sign-in with no organization, a connector that hides them, or Monitors off. `get_billing` shows an account only when signed in to an organization | Use another route that works. Else, with no account shown and no approval yet in this session: step 2, once. Still no tools: tell the user; another sign-in does not fix it |
 
-1. **Run the check on every route you already have.** Stop at the first that works.
+1. **Run the check on every route you already have.** Stop at the first that works. A `tools` list that leaves an operation out on purpose holds on every route: ask before you do it another way.
 2. **MCP sign-in (OAuth). One approval, no key.**
    - Use your host's own Connect action for Keenable if it has one.
    - Otherwise add the MCP server `https://api.keenable.ai/mcp-oauth`.
@@ -94,12 +95,13 @@ Search and fetch work without it. Live Monitors and your own rate limits need a 
   - v1 monitor, also one that MCP returns with `"api": "v1"`: do not use it for the steps below. v1 stops on 9 March 2027. Keep its receiver working until a v2 delivery passed the proof in step 4.
   - `status: "paused"`: it cannot run or be triggered. Tell the user why (`paused_reason`) and resume it only with their yes: `{"status": "active"}`.
   - A monitor other people use: leave its webhook and schedule as they are.
-- **The user gave a topic.** Search by name. Do not page through every monitor.
+- **The user gave a topic.** Search by name first.
   - Filter by the first distinctive words of the topic, 200 characters at most: a name keeps only the first 200 characters of its topic.
   - MCP: `list_monitors {"name": "<words>"}`. CLI: `keenable monitors list --name "<words>"`. REST: `GET /v2/monitors?name=<words, URL-encoded>`. This finds paused monitors too: resume one only with the user's yes.
   - `name` matches a part of the monitor's name, in any letter case. A monitor's name is its topic unless someone renamed it.
   - While the answer has `has_more`, read on with `next_cursor`. Stop at the first active match; a paused one is the fallback.
-  - A match is a v2 monitor whose full `search.query` is the user's topic and that fits every result setting the user asked for, such as `search` filters, `min_importance`, `max_results` and `deduplicate`. Reuse it. No match: create.
+  - A match is a v2 monitor whose full `search.query` is the user's topic and that fits every result setting the user asked for, such as `search` filters, `min_importance`, `max_results` and `deduplicate`. Reuse it.
+  - No active match by name: list without `name` and check each `search.query`: a renamed monitor keeps its query. Stop at the first active match. Still none: a paused match, else create.
   - Wrong schedule on a match: change it only on a monitor you created for this user. Someone else's monitor: reuse it as it is. Never create a twin.
 - **No topic.** Ask what to watch. Plain words, no search operators.
 
