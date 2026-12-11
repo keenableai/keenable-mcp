@@ -25,7 +25,7 @@ Send one short line at each step, so the user never waits in silence:
 3. Right after: "Your Keenable monitor is live. First results usually arrive within about a minute."
 4. The first results, in the format below. Say in a few words that this first batch is what is already out there, and new pages will follow as they appear.
 
-- No monitor ids, schedules, routes, polling details or prices unless the user asks. Never ask the user to approve the cost before creating: deliveries draw on the free monthly allowance first. If asked, link https://docs.keenable.ai/pricing.md.
+- No monitor ids, schedules, routes, polling details or prices unless the user asks. Asked about price: link https://docs.keenable.ai/pricing.md.
 - Results always look the same, unless the user asked for another format:
 
 ```text
@@ -45,7 +45,7 @@ New on [topic]:
 
 - Never sign up or approve a sign-in for the user.
 - Never print a key or a webhook secret into the chat. Write secrets straight to a file or secret store.
-- On the key route, never write the key value into a config file or a command line. Set the `X-API-Key` header with the client's reference to `KEENABLE_API_KEY`: Claude Code `--header 'X-API-Key: ${KEENABLE_API_KEY}'` in single quotes, Codex `env_http_headers = { "X-API-Key" = "KEENABLE_API_KEY" }`, Cursor and VS Code `${env:KEENABLE_API_KEY}`.
+- On the key route, never write the key value into a config file or a command line. Set the `X-API-Key` header with the client's reference to `KEENABLE_API_KEY`: Claude Code `--header 'X-API-Key: ${KEENABLE_API_KEY}'` in single quotes, Codex `env_http_headers = { "X-API-Key" = "KEENABLE_API_KEY" }`, Cursor and VS Code `${env:KEENABLE_API_KEY}`. The `npx @keenable/mcp` stdio bridge sends no client headers: pass `KEENABLE_API_KEY` to its process through the client's `env` reference instead.
 - Ask before you install software or edit the user's MCP config.
 - Write to the user in their language, in short lines. No ids, keys, routes or other internals unless they ask.
 - Stay on the route that passed the check below. A sign-in over MCP does not sign in your shell, and the other way round.

@@ -15,8 +15,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const DOCS_COMMIT = "38a548b";
-export const SOURCE_SHA256 = "b9c4538ba835f0702f65d6ccc8bf5d36abce395a7d52e41fbd464632080061e0";
+export const DOCS_COMMIT = "c865e4e";
+export const SOURCE_SHA256 = "ea770b78a94d6384bdbbc5dabaa6c706e0f7e8703fee3d16105d727206e396ad";
 export const ROUTE = "mcp";
 const START_PREFIX = "<!-- monitors-setup:start ";
 export const START = `${START_PREFIX}keenable-external-docs@${DOCS_COMMIT} route=${ROUTE} -->`;
