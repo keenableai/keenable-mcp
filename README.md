@@ -324,7 +324,10 @@ Arguments are snake_case, as on the
 `max_results`, `snippet_max_length`, `min_importance` (`regular`, `notable` or
 `major`), `deduplicate` and `metadata`.
 
-- **Schedule.** Without `schedule`, a delivery comes every 10 minutes.
+- **Setup.** An agent sets a monitor up end to end with
+  https://docs.keenable.ai/skill.md (steps:
+  https://docs.keenable.ai/monitors-setup.md).
+- **Schedule.** Without `schedule`, a monitor created over MCP is live.
   `"schedule": "live"` sends each result as soon as it is found, and an object
   with `interval` (such as `{"interval": "1d"}`) or `cron` (with an optional
   `timezone`) sends a delivery at each time. `null` is refused.
@@ -337,8 +340,9 @@ Arguments are snake_case, as on the
   to check signatures, create the monitor with the
   [Monitors API](https://docs.keenable.ai/products/monitors), whose answer
   returns the secret once.
-- **Reading.** A remote MCP server cannot push messages to a chat, so news is
-  pulled: `get_deliveries` without `after` returns the deliveries this reader
+- **Reading.** MCP Events (push into the session) need the remote HTTP server
+  and a host that supports them: the stdio bridge in this package passes tools
+  only. Otherwise news is pulled: `get_deliveries` without `after` returns the deliveries this reader
   has not been given yet, and the server remembers what was read, so a
   scheduled task that starts a new chat every hour still gets each delivery
   once. `peek: true` looks without moving the reader's place, `after` (a

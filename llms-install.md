@@ -40,8 +40,10 @@ Live Monitors is turned on for the key's organization (otherwise only the three
 tools above are listed). A `tools` parameter in the URL, such as
 `tools=list_monitors,get_deliveries`, lists only the Monitors tools it names.
 They take snake_case arguments. Without
-`schedule` a monitor delivers every 10 minutes; `"schedule": "live"` sends each
-result as soon as it is found. An organization can have 20 active monitors by
+`schedule` a monitor created over MCP is live: each result is sent as soon as
+it is found. To set a monitor up end to end, follow
+https://docs.keenable.ai/skill.md. MCP Events need the remote HTTP server: the
+stdio bridge passes tools only. An organization can have 20 active monitors by
 default, and a delivery with results is paid (see the README's Monitor tools
 section).
 

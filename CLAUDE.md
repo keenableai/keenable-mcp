@@ -20,3 +20,7 @@ Write new code in TypeScript when the repository can run it. This package is pla
 - The migration is its own change: convert `src/` and `test/`, compile to `dist/`, point `bin` and `files` at `dist/`, and keep the CI matrix (Node 18/20/22, oldest accepted MCP SDK).
 
 In the other Keenable repositories that already compile TypeScript (keenable-backend-ts, keenable-landing), new code is always `.ts`/`.tsx`.
+
+## Monitor steps come from the docs
+
+In `skills/keenable-mcp-monitors/SKILL.md`, the text between the `monitors-setup` markers is `monitors-setup.md` of keenable-external-docs at a pinned commit, rendered for the MCP route by `scripts/skill-docs/render.mjs`. Don't edit it here: change the docs, vendor the new file, run the script with `--write`. `test/skill-docs.test.js` fails on a difference.

@@ -1,0 +1,36 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+import { between, DOCS_COMMIT, END, FALLBACK, render, sha256, SKILL, SOURCE, SOURCE_SHA256, START } from "../scripts/skill-docs/render.mjs";
+
+const source = readFileSync(SOURCE, "utf8");
+const skill = readFileSync(SKILL, "utf8");
+
+test("the vendored monitors-setup.md is the docs file at the pinned commit", () => {
+  assert.equal(sha256(source), SOURCE_SHA256);
+  assert.ok(START.includes(`keenable-external-docs@${DOCS_COMMIT}`));
+});
+
+test("keenable-mcp-monitors holds the docs steps for the MCP route between its markers", () => {
+  assert.ok(skill.includes(START) && skill.includes(END));
+  assert.equal(between(skill), render(source));
+  assert.ok(between(skill).endsWith(FALLBACK));
+});
+
+test("the MCP route keeps MCP rows, and REST only where a webhook secret needs it", () => {
+  const text = render(source);
+  assert.match(text, /\| MCP \| `create_monitor /);
+  assert.doesNotMatch(text, /^\| CLI /m);
+  assert.doesNotMatch(text, /^\| REST /m);
+  assert.match(text, /^\| Monitor \| REST \| Secret \|$/m);
+});
+
+test("the skill keeps its own frontmatter and drops what the docs replaced", () => {
+  assert.match(skill, /^---\nname: keenable-mcp-monitors\ndescription: .+\n---\n/);
+  const own = skill.replace(between(skill), "");
+  assert.ok(own.includes("## Tools missing or rejected"));
+  for (const gone of ["cannot push messages into a chat", "every ten minutes", "`webhook.headers` instead"]) {
+    assert.ok(!skill.includes(gone), gone);
+  }
+});
