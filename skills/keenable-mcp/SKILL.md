@@ -36,7 +36,7 @@ fetch_page_content {"urls": ["https://example.com/pricing"], "prompt": "List eve
 Text by default, which suits agents. `output_format: "json"` returns the raw response as
 JSON, for when you need to parse fields.
 
-A search or fetch response starts with an `id: <uuid>` line: that is the response id.
+A search or fetch response starts with a `session_id:` line, then an `id: <uuid>` line: that is the response id.
 Each result line starts with its own id in [brackets]: the response id, a dot and its
 rank, e.g. `[<uuid>.2]` (JSON output: `id` and `results[].id`). A batch fetch numbers its
 pages the same way; a single-URL fetch has no per-result id, only the response `id`.
