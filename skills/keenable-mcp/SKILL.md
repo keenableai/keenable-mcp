@@ -52,10 +52,11 @@ JSON, for when you need to parse fields.
 When `keenable_feedback` is in your tool list, tell Keenable how its tools did. It is
 free and optional.
 
-- After a search or fetch: `target` is `{"type": "search"|"fetch", "id": <request_id>}`
-  from that response, `rating` is `positive` or `negative`, and `results` rates single
-  items by their `[n]` position, e.g. `[{"position": 2, "rating": "negative"}]`.
-  Positions you leave out count as not judged.
+- After a search or fetch: `target` is `{"type": "search"|"fetch", "id": <id>}`, with
+  the `id` that response returned (the `id: <uuid>` line, or `id` in JSON output).
+  `rating` is `positive` or `negative`, and `results` rates single items by their `[n]`
+  position, e.g. `[{"position": 2, "rating": "negative"}]`. Positions you leave out
+  count as not judged.
 - At the end of a task, send one verdict for the session: `{"type": "session", "id":
   <session_id>}`, using the `session_id` that Keenable's search and fetch results
   returned for this task (never a label you made up), with `positive` if Keenable
