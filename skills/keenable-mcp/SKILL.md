@@ -57,7 +57,9 @@ free and optional.
   items by their `[n]` position, e.g. `[{"position": 2, "rating": "negative"}]`.
   Positions you leave out count as not judged.
 - At the end of a task, send one verdict for the session: `{"type": "session", "id":
-  <your session_id>}` with `positive` if Keenable helped you finish, else `negative`.
+  <session_id>}`, using the `session_id` that Keenable's search and fetch results
+  returned for this task (never a label you made up), with `positive` if Keenable
+  helped you finish, else `negative`.
 - `comment` is optional, at most 2,000 characters: say what was wrong, e.g. "Asked for
   the last 7 days; [1] is from 2025." Never put secrets, keys, personal data or the
   user's private content in it.
