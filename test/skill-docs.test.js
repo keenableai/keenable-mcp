@@ -50,3 +50,15 @@ test("render strips any title after the frontmatter and refuses a file without o
   assert.throws(() => render(source.replace(/^# .*\n/m, "")), /title/);
   assert.throws(() => render(source.replace(/^---\n/, "")), /frontmatter/);
 });
+
+test("keenable-mcp explains response and result ids and points to keenable_feedback", () => {
+  const mcp = readFileSync(new URL("../skills/keenable-mcp/SKILL.md", import.meta.url), "utf8");
+  const output = mcp.slice(mcp.indexOf("## Output"), mcp.indexOf("## Keys and cost"));
+  assert.match(output, /`id: <uuid>` line/);
+  assert.match(output, /its own id in \[brackets\]: the response id, a dot and its\s+rank/);
+  assert.match(output, /single-URL fetch has no per-result id/);
+  const feedback = mcp.slice(mcp.indexOf("## Feedback"), mcp.indexOf("## Errors"));
+  assert.ok(feedback.includes("`keenable_feedback`"));
+  assert.match(feedback, /"type": "session"/);
+  assert.match(feedback, /Never build an id yourself/);
+});
