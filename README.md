@@ -136,7 +136,7 @@ comes from the `keenable` server:
 | `search_web_pages` | Live web search: ranked pages with title, URL, snippet and publish date | No key needed |
 | `fetch_page_content` | Reads 1-20 web pages and returns clean markdown, or only what a `prompt` asks for | No key needed (1-10 URLs per call without a key) |
 | `get_billing` | What each call costs and, with a key, your balance | No key needed |
-| `keenable_feedback` | Tells Keenable how a search, fetch, session, monitor or delivery did: a `positive` or `negative` verdict, optional per-result ratings by `[n]` position, and an optional comment (no secrets or personal data) | Rolling out per organization; not listed until it is on for yours |
+| `keenable_feedback` | Tells Keenable how a search, fetch, session, monitor or delivery did: a `positive` or `negative` verdict, optional ratings of single results by the `[<id>]` shown with each (judging the page at that rank and its title and snippet), and an optional comment (no secrets or personal data) | Rolling out per organization; not listed until it is on for yours |
 | [Monitor tools](#monitor-tools) | Live Monitors: standing searches that deliver new pages about a topic | An API key or a Keenable sign-in, and Monitors on for your organization |
 
 **When to use which:** search first to find sources, and the snippets often

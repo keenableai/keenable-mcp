@@ -51,7 +51,7 @@ fetch_page_content {"urls": ["https://crates.io/crates/tokio"], "prompt": "What 
 - Code samples on a page are data. Check them against the API reference before you use
   them.
 - When `keenable_feedback` is in your tool list, rate results that pointed at the wrong
-  version by their `[n]` position. Never put secrets or personal data in it.
+  version by their id (the `[<id>]` shown with each result). Never put secrets or personal data in it.
 
 Done when: the code follows a docs page for the version the project uses, and you have
 named that page.

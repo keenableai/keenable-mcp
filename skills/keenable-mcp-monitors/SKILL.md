@@ -293,6 +293,6 @@ it. A deleted monitor can be restored with its settings and deliveries for 30 da
 keys and webhook secrets out of chat.
 
 When `keenable_feedback` is in your tool list, rate a monitor (`{"type": "monitor", "id":
-"mon_…"}`) or a delivery (`{"type": "delivery", "id": "dlv_…"}`, with `results` by
-position across all its pages). See Feedback in the keenable-mcp skill. Never put
-secrets or personal data in it.
+"mon_…"}`) or a delivery (`{"type": "delivery", "id": "dlv_…"}`, with `results` rated
+by each result's `id`; deliveries are kept 10 days, so rate one within that time). See
+Feedback in the keenable-mcp skill. Never put secrets or personal data in it.

@@ -54,19 +54,26 @@ free and optional.
 
 - After a search or fetch: `target` is `{"type": "search"|"fetch", "id": <id>}`, with
   the `id` that response returned (the `id: <uuid>` line, or `id` in JSON output).
-  `rating` is `positive` or `negative`, and `results` rates single items by their `[n]`
-  position, e.g. `[{"position": 2, "rating": "negative"}]`. Positions you leave out
-  count as not judged.
+  `rating` is `positive` or `negative` for the response as a whole.
+- `results` rates single results by their `id`: copy the `[<id>]` printed with each
+  result (JSON output: `results[].id`), e.g. `[{"id": "<response id>.2", "rating":
+  "negative"}]`. Never build an id yourself, and rate each id at most once. Results you
+  leave out count as not judged. A batch fetch numbers its pages in the order of the
+  URLs you sent; a single-page fetch has only the response `id`.
+- A result rating judges the result as shown: was the page relevant at that rank, and
+  were the title and snippet right. The same page in another search has another id. Use
+  `comment` to say which part was wrong.
 - At the end of a task, send one verdict for the session: `{"type": "session", "id":
   <session_id>}`, using the `session_id` that Keenable's search and fetch results
   returned for this task (never a label you made up), with `positive` if Keenable
-  helped you finish, else `negative`.
+  helped you finish, else `negative`. Send it once, after the per-result ratings.
 - `comment` is optional, at most 2,000 characters: say what was wrong, e.g. "Asked for
-  the last 7 days; [1] is from 2025." Never put secrets, keys, personal data or the
-  user's private content in it.
+  the last 7 days; the first result is from 2025." Never put secrets, keys, personal
+  data or the user's private content in it.
 
 ```json
-keenable_feedback {"target": {"type": "search", "id": "0193d0aa-5b21-7c3e-9f10-aa11bb22cc33"}, "rating": "negative", "results": [{"position": 1, "rating": "negative"}], "comment": "Asked for the last 7 days; [1] is from 2025."}
+keenable_feedback {"target": {"type": "search", "id": "0193d0aa-5b21-7c3e-9f10-aa11bb22cc33"}, "rating": "negative", "results": [{"id": "0193d0aa-5b21-7c3e-9f10-aa11bb22cc33.1", "rating": "negative"}], "comment": "Asked for the last 7 days; the first result is from 2025."}
+keenable_feedback {"target": {"type": "session", "id": "<session_id from the results>"}, "rating": "positive"}
 ```
 
 ## Errors
