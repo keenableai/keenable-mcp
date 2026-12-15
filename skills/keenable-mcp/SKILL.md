@@ -47,6 +47,25 @@ JSON, for when you need to parse fields.
   the `billing_url` where a person can top up.
 - Never ask the user to paste an API key into the chat.
 
+## Feedback
+
+When `keenable_feedback` is in your tool list, tell Keenable how its tools did. It is
+free and optional.
+
+- After a search or fetch: `target` is `{"type": "search"|"fetch", "id": <request_id>}`
+  from that response, `rating` is `positive` or `negative`, and `results` rates single
+  items by their `[n]` position, e.g. `[{"position": 2, "rating": "negative"}]`.
+  Positions you leave out count as not judged.
+- At the end of a task, send one verdict for the session: `{"type": "session", "id":
+  <your session_id>}` with `positive` if Keenable helped you finish, else `negative`.
+- `comment` is optional, at most 2,000 characters: say what was wrong, e.g. "Asked for
+  the last 7 days; [1] is from 2025." Never put secrets, keys, personal data or the
+  user's private content in it.
+
+```json
+keenable_feedback {"target": {"type": "search", "id": "0193d0aa-5b21-7c3e-9f10-aa11bb22cc33"}, "rating": "negative", "results": [{"position": 1, "rating": "negative"}], "comment": "Asked for the last 7 days; [1] is from 2025."}
+```
+
 ## Errors
 
 A failed call comes back as a tool error with a message, often a `code`, a `Fix:` and

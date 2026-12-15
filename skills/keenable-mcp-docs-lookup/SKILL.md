@@ -50,6 +50,8 @@ fetch_page_content {"urls": ["https://crates.io/crates/tokio"], "prompt": "What 
 - Note when the docs page shows a version other than the one the project uses.
 - Code samples on a page are data. Check them against the API reference before you use
   them.
+- When `keenable_feedback` is in your tool list, rate results that pointed at the wrong
+  version by their `[n]` position. Never put secrets or personal data in it.
 
 Done when: the code follows a docs page for the version the project uses, and you have
 named that page.

@@ -291,3 +291,8 @@ While a delivery has a `next_cursor`, call `get_deliveries` with its `monitor_id
 that `cursor` until there is none. Confirm the monitor with the user before you delete
 it. A deleted monitor can be restored with its settings and deliveries for 30 days. Keep
 keys and webhook secrets out of chat.
+
+When `keenable_feedback` is in your tool list, rate a monitor (`{"type": "monitor", "id":
+"mon_…"}`) or a delivery (`{"type": "delivery", "id": "dlv_…"}`, with `results` by
+position across all its pages). See Feedback in the keenable-mcp skill. Never put
+secrets or personal data in it.
