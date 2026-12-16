@@ -50,3 +50,28 @@ test("render strips any title after the frontmatter and refuses a file without o
   assert.throws(() => render(source.replace(/^# .*\n/m, "")), /title/);
   assert.throws(() => render(source.replace(/^---\n/, "")), /frontmatter/);
 });
+
+const WORD_ID = { search: /^srh_[a-z]+(-[a-z]+){7}$/, fetch: /^fch_[a-z]+(-[a-z]+){7}$/ };
+
+function feedbackCalls(markdown) {
+  return markdown
+    .split("\n")
+    .filter((line) => line.startsWith("keenable_feedback {"))
+    .map((line) => JSON.parse(line.slice("keenable_feedback ".length)));
+}
+
+test("keenable-mcp's feedback example rates results of the response it targets", () => {
+  const mcp = readFileSync(new URL("../skills/keenable-mcp/SKILL.md", import.meta.url), "utf8");
+  const calls = feedbackCalls(mcp);
+  assert.ok(calls.some((c) => c.target.type === "session"));
+  const rated = calls.filter((c) => c.target.type === "search" || c.target.type === "fetch");
+  assert.ok(rated.some((c) => (c.results ?? []).length > 0), "an example rates a single result");
+  for (const call of rated) {
+    assert.match(call.target.id, WORD_ID[call.target.type]);
+    for (const result of call.results ?? []) {
+      assert.ok(result.id.startsWith(`${call.target.id}.`), result.id);
+      assert.match(result.id.slice(call.target.id.length + 1), /^[1-9][0-9]*$/);
+      assert.ok(["positive", "negative"].includes(result.rating));
+    }
+  }
+});

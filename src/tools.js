@@ -16,6 +16,11 @@ export const TOOLS = [
           "type": "string",
           "description": "Natural language search query. Should be a semantically rich description of the ideal page, not just keywords."
         },
+        "session_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "The session_id from an earlier Keenable search or fetch result in this conversation. Leave it out on the first call; send it on every later call."
+        },
         "site": {
           "type": "string",
           "description": "Restrict results to a specific site (e.g. \"techcrunch.com\")"
@@ -64,10 +69,13 @@ export const TOOLS = [
           "maxLength": 1000,
           "description": "Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters."
         },
-        "session_id": {
-          "type": "string",
-          "maxLength": 128,
-          "description": "Id of the agent session making this call. Send the same value on every call in one session so its requests can be grouped."
+        "client_model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100,
+          "description": "The exact, versioned id of the model making this call, as your runtime or client configuration names it, e.g. \"claude-opus-5-5\", \"gpt-5.5\", \"gemini-2.5-pro\" or \"anthropic/claude-sonnet-4.5\". Send the full id, not a family name such as \"claude\" or \"gpt\". Leave it out if you are not sure of it. Used for analytics only; it never changes the results or fails the call."
         },
         "output_format": {
           "type": "string",
@@ -127,6 +135,11 @@ export const TOOLS = [
           "maxItems": 20,
           "description": "The URLs to read, 1 to 20; without an API key, 1 to 10. Example: [\"https://example.com\"]"
         },
+        "session_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "The session_id from an earlier Keenable search or fetch result in this conversation. Leave it out on the first call; send it on every later call."
+        },
         "max_chars": {
           "type": "integer",
           "minimum": 1,
@@ -153,10 +166,13 @@ export const TOOLS = [
           "deprecated": true,
           "description": "Deprecated: send max_age_hours 0. true reads the page live."
         },
-        "session_id": {
-          "type": "string",
-          "maxLength": 128,
-          "description": "Id of the agent session making this call. Send the same value on every call in one session so its requests can be grouped."
+        "client_model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100,
+          "description": "The exact, versioned id of the model making this call, as your runtime or client configuration names it, e.g. \"claude-opus-5-5\", \"gpt-5.5\", \"gemini-2.5-pro\" or \"anthropic/claude-sonnet-4.5\". Send the full id, not a family name such as \"claude\" or \"gpt\". Leave it out if you are not sure of it. Used for analytics only; it never changes the results or fails the call."
         },
         "output_format": {
           "type": "string",

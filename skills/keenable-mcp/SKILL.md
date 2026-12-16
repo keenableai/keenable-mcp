@@ -36,6 +36,11 @@ fetch_page_content {"urls": ["https://example.com/pricing"], "prompt": "List eve
 Text by default, which suits agents. `output_format: "json"` returns the raw response as
 JSON, for when you need to parse fields.
 
+A search or fetch response starts with a `session_id:` line, then an `id:` line: that is the response id (`srh_…` for a search, `fch_…` for a fetch).
+Each result line starts with its own id in [brackets]: the response id, a dot and its
+rank, e.g. `[srh_pawn-sip-vector-sad-agua-bower-low-kou.2]` (JSON output: `id` and `results[].id`). A batch fetch numbers its
+pages the same way; a single-URL fetch has no per-result id, only the response `id`.
+
 ## Keys and cost
 
 - Without an API key, search and fetch (1 to 10 URLs) use the free tier, rate limited
@@ -46,6 +51,37 @@ JSON, for when you need to parse fields.
 - `get_billing` is free: it shows what each call costs and, with a key, the balance and
   the `billing_url` where a person can top up.
 - Never ask the user to paste an API key into the chat.
+
+## Feedback
+
+When `keenable_feedback` is in your tool list, tell Keenable how its tools did. It is
+free and optional.
+
+- After a search or fetch: `target` is `{"type": "search"|"fetch", "id": <id>}`, with
+  the `id` that response returned (the `id: srh_…` or `id: fch_…` line, or `id` in JSON output).
+  `rating` is `positive` or `negative` for the response as a whole.
+- `results` rates single results by their `id`: copy the `[<id>]` printed with each
+  result (JSON output: `results[].id`), e.g. `[{"id": "<response id>.2", "rating":
+  "negative"}]`. Never build an id yourself, and rate each id at most once. Results you
+  leave out count as not judged. A batch fetch numbers its pages in the order of the
+  URLs you sent; a single-page fetch has only the response `id`.
+- A search result rating judges the result as shown: was the page relevant at that
+  rank, and were the title and snippet right. The same page in another search has
+  another id. A batch fetch page rating judges what came back for that URL: the page
+  content, or the answer to your `prompt`, or the page's error. Use `comment` to say
+  which part was wrong.
+- At the end of a task, send one verdict for the session: `{"type": "session", "id":
+  <session_id>}`, using the `session_id` that Keenable's search and fetch results
+  returned for this task (never a label you made up), with `positive` if Keenable
+  helped you finish, else `negative`. Send it once, after the per-result ratings.
+- `comment` is optional, at most 2,000 characters: say what was wrong, e.g. "Asked for
+  the last 7 days; the first result is from 2025." Never put secrets, keys, personal
+  data or the user's private content in it.
+
+```json
+keenable_feedback {"target": {"type": "search", "id": "srh_pawn-sip-vector-sad-agua-bower-low-kou"}, "rating": "negative", "results": [{"id": "srh_pawn-sip-vector-sad-agua-bower-low-kou.1", "rating": "negative"}], "comment": "Asked for the last 7 days; the first result is from 2025."}
+keenable_feedback {"target": {"type": "session", "id": "<session_id from the results>"}, "rating": "positive"}
+```
 
 ## Errors
 
