@@ -51,15 +51,29 @@ test("render strips any title after the frontmatter and refuses a file without o
   assert.throws(() => render(source.replace(/^---\n/, "")), /frontmatter/);
 });
 
-test("keenable-mcp explains response and result ids and points to keenable_feedback", () => {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+
+function feedbackCalls(markdown) {
+  return markdown
+    .split("\n")
+    .filter((line) => line.startsWith("keenable_feedback {"))
+    .map((line) => JSON.parse(line.slice("keenable_feedback ".length)));
+}
+
+test("keenable-mcp's feedback example rates results of the response it targets", () => {
   const mcp = readFileSync(new URL("../skills/keenable-mcp/SKILL.md", import.meta.url), "utf8");
-  const output = mcp.slice(mcp.indexOf("## Output"), mcp.indexOf("## Keys and cost"));
-  assert.match(output, /`id:` line: that is the response id \(`srh_…` for a search, `fch_…` for a fetch\)/);
-  assert.doesNotMatch(mcp, /<uuid>|[0-9a-f]{8}-[0-9a-f]{4}-/);
-  assert.match(output, /its own id in \[brackets\]: the response id, a dot and its\s+rank/);
-  assert.match(output, /single-URL fetch has no per-result id/);
-  const feedback = mcp.slice(mcp.indexOf("## Feedback"), mcp.indexOf("## Errors"));
-  assert.ok(feedback.includes("`keenable_feedback`"));
-  assert.match(feedback, /"type": "session"/);
-  assert.match(feedback, /Never build an id yourself/);
+  const calls = feedbackCalls(mcp);
+  assert.ok(calls.some((c) => c.target.type === "session"));
+  const rated = calls.filter((c) => c.target.type === "search" || c.target.type === "fetch");
+  assert.ok(rated.length > 0);
+  for (const call of rated) {
+    const prefix = call.target.type === "search" ? "srh_" : "fch_";
+    assert.ok(call.target.id.startsWith(prefix), call.target.id);
+    assert.doesNotMatch(call.target.id, UUID);
+    for (const result of call.results ?? []) {
+      assert.ok(result.id.startsWith(`${call.target.id}.`), result.id);
+      assert.match(result.id.slice(call.target.id.length + 1), /^[1-9][0-9]*$/);
+      assert.ok(["positive", "negative"].includes(result.rating));
+    }
+  }
 });

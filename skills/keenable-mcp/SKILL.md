@@ -65,9 +65,11 @@ free and optional.
   "negative"}]`. Never build an id yourself, and rate each id at most once. Results you
   leave out count as not judged. A batch fetch numbers its pages in the order of the
   URLs you sent; a single-page fetch has only the response `id`.
-- A result rating judges the result as shown: was the page relevant at that rank, and
-  were the title and snippet right. The same page in another search has another id. Use
-  `comment` to say which part was wrong.
+- A search result rating judges the result as shown: was the page relevant at that
+  rank, and were the title and snippet right. The same page in another search has
+  another id. A batch fetch page rating judges what came back for that URL: the page
+  content, or the answer to your `prompt`, or the page's error. Use `comment` to say
+  which part was wrong.
 - At the end of a task, send one verdict for the session: `{"type": "session", "id":
   <session_id>}`, using the `session_id` that Keenable's search and fetch results
   returned for this task (never a label you made up), with `positive` if Keenable
