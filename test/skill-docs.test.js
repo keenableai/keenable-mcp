@@ -51,7 +51,7 @@ test("render strips any title after the frontmatter and refuses a file without o
   assert.throws(() => render(source.replace(/^---\n/, "")), /frontmatter/);
 });
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+const WORD_ID = { search: /^srh_[a-z]+(-[a-z]+){7}$/, fetch: /^fch_[a-z]+(-[a-z]+){7}$/ };
 
 function feedbackCalls(markdown) {
   return markdown
@@ -65,11 +65,9 @@ test("keenable-mcp's feedback example rates results of the response it targets",
   const calls = feedbackCalls(mcp);
   assert.ok(calls.some((c) => c.target.type === "session"));
   const rated = calls.filter((c) => c.target.type === "search" || c.target.type === "fetch");
-  assert.ok(rated.length > 0);
+  assert.ok(rated.some((c) => (c.results ?? []).length > 0), "an example rates a single result");
   for (const call of rated) {
-    const prefix = call.target.type === "search" ? "srh_" : "fch_";
-    assert.ok(call.target.id.startsWith(prefix), call.target.id);
-    assert.doesNotMatch(call.target.id, UUID);
+    assert.match(call.target.id, WORD_ID[call.target.type]);
     for (const result of call.results ?? []) {
       assert.ok(result.id.startsWith(`${call.target.id}.`), result.id);
       assert.match(result.id.slice(call.target.id.length + 1), /^[1-9][0-9]*$/);
