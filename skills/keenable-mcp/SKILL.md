@@ -36,9 +36,9 @@ fetch_page_content {"urls": ["https://example.com/pricing"], "prompt": "List eve
 Text by default, which suits agents. `output_format: "json"` returns the raw response as
 JSON, for when you need to parse fields.
 
-A search or fetch response starts with a `session_id:` line, then an `id: <uuid>` line: that is the response id.
+A search or fetch response starts with a `session_id:` line, then an `id:` line: that is the response id (`srh_…` for a search, `fch_…` for a fetch).
 Each result line starts with its own id in [brackets]: the response id, a dot and its
-rank, e.g. `[<uuid>.2]` (JSON output: `id` and `results[].id`). A batch fetch numbers its
+rank, e.g. `[srh_pawn-sip-vector-sad-agua-bower-low-kou.2]` (JSON output: `id` and `results[].id`). A batch fetch numbers its
 pages the same way; a single-URL fetch has no per-result id, only the response `id`.
 
 ## Keys and cost
@@ -58,7 +58,7 @@ When `keenable_feedback` is in your tool list, tell Keenable how its tools did. 
 free and optional.
 
 - After a search or fetch: `target` is `{"type": "search"|"fetch", "id": <id>}`, with
-  the `id` that response returned (the `id: <uuid>` line, or `id` in JSON output).
+  the `id` that response returned (the `id: srh_…` or `id: fch_…` line, or `id` in JSON output).
   `rating` is `positive` or `negative` for the response as a whole.
 - `results` rates single results by their `id`: copy the `[<id>]` printed with each
   result (JSON output: `results[].id`), e.g. `[{"id": "<response id>.2", "rating":
@@ -77,7 +77,7 @@ free and optional.
   data or the user's private content in it.
 
 ```json
-keenable_feedback {"target": {"type": "search", "id": "0193d0aa-5b21-7c3e-9f10-aa11bb22cc33"}, "rating": "negative", "results": [{"id": "0193d0aa-5b21-7c3e-9f10-aa11bb22cc33.1", "rating": "negative"}], "comment": "Asked for the last 7 days; the first result is from 2025."}
+keenable_feedback {"target": {"type": "search", "id": "srh_pawn-sip-vector-sad-agua-bower-low-kou"}, "rating": "negative", "results": [{"id": "srh_pawn-sip-vector-sad-agua-bower-low-kou.1", "rating": "negative"}], "comment": "Asked for the last 7 days; the first result is from 2025."}
 keenable_feedback {"target": {"type": "session", "id": "<session_id from the results>"}, "rating": "positive"}
 ```
 
