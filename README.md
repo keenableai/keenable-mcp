@@ -303,8 +303,7 @@ such as `tools=get_deliveries,list_monitors` (or the same names repeated:
 `tools=get_deliveries&tools=list_monitors`). The base tools stay listed, names
 that are not Monitors tools are ignored (except `feedback`, which adds
 `keenable_feedback`), and a Monitors tool left out of the list answers
-`unknown_tool`. A list that names only `feedback` leaves every Monitors tool
-callable, as a URL without `tools` does. `tools=monitors` names all eight. A read-only
+`unknown_tool`, including in a list that names only `feedback`. `tools=monitors` names all eight. A read-only
 reader for a scheduled task:
 
 ```text
