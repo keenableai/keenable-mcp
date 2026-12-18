@@ -290,8 +290,8 @@ The hosted server also has eight
 [Live Monitors](https://docs.keenable.ai/products/monitors) tools. The server
 lists them next to the three base tools whenever the connection carries an API
 key (or a Keenable sign-in on a remote connection) and Monitors is on for your
-organization. Keyless connections list only `search_web_pages`,
-`fetch_page_content` and `get_billing`. Claude Code with a key:
+organization. Keyless connections list no Monitors tools. Claude Code with a
+key:
 
 ```sh
 claude mcp add keenable --transport http "https://api.keenable.ai/mcp" --scope user \
