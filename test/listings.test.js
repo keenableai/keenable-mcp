@@ -70,7 +70,7 @@ test("the Claude plugin icon is a square PNG of 512-2048 px", () => {
 });
 
 test("Cline install guide connects to the URL with keenable_title=cline and tags its link with utm", () => {
-  const guide = text("llms-install.md");
+  const guide = text("llms-install.md").replace(/\r\n/g, "\n");
   assert.match(guide.split("\n")[0], /^# Installation guide for Cline$/);
   const configs = [...guide.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]));
   assert.equal(configs.length, 2);

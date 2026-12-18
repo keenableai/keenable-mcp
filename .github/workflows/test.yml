@@ -18,14 +18,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The bridge runs on users' own machines through npx, so macOS and Windows
+  # each get one leg on the newest Node and the accepted SDK range. The Node and
+  # SDK matrix stays on Ubuntu.
   test:
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.os }}, node ${{ matrix.node }}, sdk ${{ matrix.sdk }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         node: [18, 20, 22]
         sdk: [range, "1.12.0"]
+        include:
+          - { os: macos-latest, node: 22, sdk: range }
+          - { os: windows-latest, node: 22, sdk: range }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
