@@ -8,6 +8,7 @@
 //   node scripts/check-discovery.mjs
 //   KEENABLE_MCP_URL=https://... node scripts/check-discovery.mjs
 
+import { writeFileSync } from "node:fs";
 import { TOOLS } from "../src/tools.js";
 
 const URL_ =
@@ -118,6 +119,11 @@ for (const name of new Set([...Object.keys(liveByName), ...Object.keys(localByNa
 }
 
 if (problems.length) {
+  // CI posts this file to an issue: written only here, after a completed
+  // comparison, so a crash (also exit 1) never reads as drift.
+  if (process.env.DRIFT_FILE) {
+    writeFileSync(process.env.DRIFT_FILE, problems.map((p) => `- ${p}`).join("\n") + "\n");
+  }
   console.error(
     `src/tools.js has drifted from ${URL_} (${problems.length} difference(s)):\n`,
   );
