@@ -36,6 +36,27 @@ jobs:
         run: npm install --no-audit --no-fund --no-save "@modelcontextprotocol/sdk@${{ matrix.sdk }}"
       - run: npm test
 
+  # The bridge runs on users' own machines through npx: one leg per OS on the
+  # newest Node and the accepted SDK range. The Node and SDK matrix above stays
+  # on Ubuntu.
+  other-os:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      # The vendored docs file is compared byte for byte; keep LF on Windows.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+
   skill:
     runs-on: ubuntu-latest
     timeout-minutes: 5
