@@ -46,5 +46,13 @@ test("fetch_page_content requires urls and takes no other spelling of it", () =>
 });
 
 test("no tool schema carries the deprecated keyword, which Gemini rejects", () => {
-  assert.equal(JSON.stringify(TOOLS).includes('"deprecated"'), false);
+  const keys = [];
+  JSON.stringify(
+    TOOLS.map((tool) => tool.inputSchema),
+    (key, value) => {
+      keys.push(key);
+      return value;
+    },
+  );
+  assert.equal(keys.includes("deprecated"), false);
 });
