@@ -156,16 +156,6 @@ export const TOOLS = [
           "maximum": 720,
           "description": "How old Keenable's indexed copy may be, in hours; an older copy is read again from the source. Use it for pages that change often. 0 always reads the page live. -1 reads only the indexed copy, of any age, never the live page; a page with no indexed copy fails. When omitted, an indexed copy of any age is used when there is one."
         },
-        "url": {
-          "type": "string",
-          "deprecated": true,
-          "description": "Deprecated: send urls. A single URL to read."
-        },
-        "live": {
-          "type": "boolean",
-          "deprecated": true,
-          "description": "Deprecated: send max_age_hours 0. true reads the page live."
-        },
         "client_model": {
           "type": [
             "string",
@@ -183,7 +173,11 @@ export const TOOLS = [
           "default": "text",
           "description": "Response format: 'text' for readable text, or 'json' for the raw response serialized as JSON when you need to parse fields programmatically."
         }
-      }
+      },
+      "required": [
+        "urls"
+      ],
+      "additionalProperties": false
     },
     "annotations": {
       "title": "Keenable Page Reader",
