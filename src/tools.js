@@ -70,10 +70,7 @@ export const TOOLS = [
           "description": "Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters."
         },
         "client_model": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": "string",
           "maxLength": 100,
           "description": "The exact, versioned id of the model making this call, as your runtime or client configuration names it, e.g. \"claude-opus-5-5\", \"gpt-5.5\", \"gemini-2.5-pro\" or \"anthropic/claude-sonnet-4.5\". Send the full id, not a family name such as \"claude\" or \"gpt\". Leave it out if you are not sure of it. Used for analytics only; it never changes the results or fails the call."
         },
@@ -157,10 +154,7 @@ export const TOOLS = [
           "description": "How old Keenable's indexed copy may be, in hours; an older copy is read again from the source. Use it for pages that change often. 0 always reads the page live. -1 reads only the indexed copy, of any age, never the live page; a page with no indexed copy fails. When omitted, an indexed copy of any age is used when there is one."
         },
         "client_model": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": "string",
           "maxLength": 100,
           "description": "The exact, versioned id of the model making this call, as your runtime or client configuration names it, e.g. \"claude-opus-5-5\", \"gpt-5.5\", \"gemini-2.5-pro\" or \"anthropic/claude-sonnet-4.5\". Send the full id, not a family name such as \"claude\" or \"gpt\". Leave it out if you are not sure of it. Used for analytics only; it never changes the results or fails the call."
         },
