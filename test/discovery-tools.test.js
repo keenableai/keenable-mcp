@@ -37,11 +37,14 @@ test("fetch_page_content takes max_age_hours -1 to 720", () => {
   assert.equal(prop.maximum, 720);
 });
 
-test("fetch_page_content keeps url and live as deprecated and requires nothing", () => {
-  const { url, live } = fetchTool.inputSchema.properties;
-  assert.equal(url.type, "string");
-  assert.equal(url.deprecated, true);
-  assert.equal(live.type, "boolean");
-  assert.equal(live.deprecated, true);
-  assert.equal("required" in fetchTool.inputSchema, false);
+test("fetch_page_content requires urls and takes no other spelling of it", () => {
+  const { properties, required, additionalProperties } = fetchTool.inputSchema;
+  assert.equal("url" in properties, false);
+  assert.equal("live" in properties, false);
+  assert.deepEqual(required, ["urls"]);
+  assert.equal(additionalProperties, false);
+});
+
+test("no tool schema carries the deprecated keyword, which Gemini rejects", () => {
+  assert.equal(JSON.stringify(TOOLS).includes('"deprecated"'), false);
 });
