@@ -45,3 +45,10 @@ test("fetch_page_content keeps url and live as deprecated and requires nothing",
   assert.equal(live.deprecated, true);
   assert.equal("required" in fetchTool.inputSchema, false);
 });
+
+test("client_model is a plain string, since Gemini rejects type arrays", () => {
+  for (const name of ["search_web_pages", "fetch_page_content"]) {
+    const tool = TOOLS.find((t) => t.name === name);
+    assert.equal(tool.inputSchema.properties.client_model.type, "string");
+  }
+});
