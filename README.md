@@ -427,6 +427,11 @@ is the registry entry's own version and is bumped whenever `server.json`
 changes. The live registry entry is 0.2.1; the version in `server.json` is
 published with the next npm release.
 
+The unscoped npm name `keenable-mcp` (`npm/keenable-mcp/`) is an alias that
+depends on `@keenable/mcp@latest`, so a release does not republish it. It imports
+`src/index.js` by path: keep that file, or installed aliases break. If the alias
+itself changes, bump its version and publish it by hand.
+
 To release a new npm version:
 
 1. Bump `version` in `package.json` and `packages[].version` in `server.json`,
