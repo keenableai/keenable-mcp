@@ -1,0 +1,16 @@
+{
+  "name": "keenable-mcp",
+  "version": "0.1.5",
+  "description": "Keenable MCP server: live web search and clean-markdown page fetch for AI agents. Installs @keenable/mcp.",
+  "keywords": ["mcp", "modelcontextprotocol", "web-search", "search", "fetch", "markdown", "keenable"],
+  "homepage": "https://keenable.ai",
+  "repository": { "type": "git", "url": "git+https://github.com/keenableai/keenable-mcp.git" },
+  "bugs": { "url": "https://github.com/keenableai/keenable-mcp/issues" },
+  "license": "MIT",
+  "author": "Keenable",
+  "type": "module",
+  "bin": { "keenable-mcp": "run.js" },
+  "files": ["run.js"],
+  "engines": { "node": ">=18" },
+  "dependencies": { "@keenable/mcp": "latest" }
+}
